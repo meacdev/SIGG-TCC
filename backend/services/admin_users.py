@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 
 from flask import current_app, g
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from backend import validation as v
@@ -28,7 +28,7 @@ from backend.serialization import check_version, iso
 from backend.services import invites
 from backend.services.classes import clear_course_role, course_role_column, has_course_role
 from backend.services.mail import require_mail
-from backend.services.users import TITLES, title
+from backend.services.users import TITLES, grant_base_profile, title
 
 MESSAGES = {
     1: "Usuário pré-cadastrado com sucesso! O convite foi enviado por e-mail.",
@@ -80,6 +80,22 @@ GRANT_FIELDS = {
 REVOKE_FIELDS = {"codigo_perfil", "id_curso", "justificativa"}
 COURSE_PROFILES = ("professor_disciplina", "coordenador")
 MANAGED_PROFILES = ("administrador", *COURSE_PROFILES)
+# RN 10 and CR-2026-0007: academic links of a teacher, as (owner column, conditions).
+# They are roles in a class, work or committee, not access profiles (CR-2026-0005).
+ACADEMIC_LINKS = {
+    "turma": (Turma.id_professor_responsavel, (Turma.ativa_turma.is_(True),)),
+    "orientacao": (
+        Orientacao.id_professor,
+        (
+            Orientacao.data_encerramento_orientacao.is_(None),
+            Orientacao.situacao_aceite_orientacao != "recusado",
+        ),
+    ),
+    "banca": (
+        Membro.id_docente,
+        (Membro.id_banca == Banca.id_banca, Banca.situacao_banca == "agendada"),
+    ),
+}
 
 
 def fail(status, number, fields=None):
@@ -201,6 +217,13 @@ def describe(users):
         )
     )
     invitations = dict(rows.all())
+    counts = defaultdict(dict)
+    for kind, (owner, conditions) in ACADEMIC_LINKS.items():
+        rows = db.session.execute(
+            select(owner, func.count()).where(owner.in_(ids), *conditions).group_by(owner)
+        )
+        for owner_id, total in rows:
+            counts[owner_id][kind] = total
     result = []
     for user in users:
         item = {
@@ -217,6 +240,10 @@ def describe(users):
             "perfis": [grant["codigo_perfil"] for grant in grants[user.id_usuario]],
             "concessoes": grants[user.id_usuario],
             "vinculos_curso": links[user.id_usuario],
+            # Only how many links exist, never their academic content (least privilege).
+            "vinculos_academicos": {
+                kind: counts[user.id_usuario].get(kind, 0) for kind in ACADEMIC_LINKS
+            },
             "data_expiracao_convite": (
                 iso(invitations.get(user.id_usuario)) if not user.hash_senha_usuario else None
             ),
@@ -300,6 +327,13 @@ def list_query(args):
                 ),
             )
             .correlate(Usuario)
+        )
+    link = args.get("vinculo")
+    if link:
+        formatted("vinculo", v.choice, link, "vinculo", tuple(ACADEMIC_LINKS))
+        owner, conditions = ACADEMIC_LINKS[link]
+        query = query.where(
+            exists().where(owner == Usuario.id_usuario, *conditions).correlate(Usuario)
         )
     course = args.get("id_curso")
     if course:
@@ -454,9 +488,6 @@ def pre_register(data):
     db.session.add(user)
     db.session.flush()
     if kind == "estudante":
-        profile = db.session.scalar(select(Perfil).where(Perfil.codigo_perfil == "estudante"))
-        if not profile:
-            raise APIError(503, "CONFIGURACAO_PENDENTE", "Inicialize os perfis do sistema.")
         db.session.add(
             Estudante(
                 id_estudante=user.id_usuario,
@@ -464,9 +495,10 @@ def pre_register(data):
                 id_curso=data["id_curso"],
             )
         )
-        db.session.add(UsuarioPerfil(id_usuario=user.id_usuario, id_perfil=profile.id_perfil))
+        grant_base_profile(user.id_usuario, "estudante")
     elif teacher:
         db.session.add(Professor(id_professor=user.id_usuario, **teacher))
+        grant_base_profile(user.id_usuario, "professor")
     raw = invites.issue_invite(user)
     audit(
         g.user.id_usuario,
@@ -614,32 +646,20 @@ def update_teacher_values(user, data):
 
 def academic_blockers(user_id):
     """RN 10: only identifiers needed to transfer the links, without academic content."""
-    blockers = [
-        {"tipo": "turma", "id": item.id_turma, "descricao": item.codigo_turma}
-        for item in db.session.execute(
-            select(Turma.id_turma, Turma.codigo_turma).where(
-                Turma.id_professor_responsavel == user_id, Turma.ativa_turma.is_(True)
+    described = {
+        "turma": (Turma.id_turma, Turma.codigo_turma),
+        "orientacao": (Orientacao.id_orientacao, Orientacao.papel_orientacao),
+        "banca": (Banca.id_banca, Banca.data_inicio_banca),
+    }
+    blockers = []
+    for kind, (owner, conditions) in ACADEMIC_LINKS.items():
+        identifier, description = described[kind]
+        for item_id, text in db.session.execute(
+            select(identifier, description).where(owner == user_id, *conditions)
+        ):
+            blockers.append(
+                {"tipo": kind, "id": item_id, "descricao": iso(text) if kind == "banca" else text}
             )
-        )
-    ]
-    blockers += [
-        {"tipo": "orientacao", "id": item.id_orientacao, "descricao": item.papel_orientacao}
-        for item in db.session.execute(
-            select(Orientacao.id_orientacao, Orientacao.papel_orientacao).where(
-                Orientacao.id_professor == user_id,
-                Orientacao.data_encerramento_orientacao.is_(None),
-                Orientacao.situacao_aceite_orientacao != "recusado",
-            )
-        )
-    ]
-    blockers += [
-        {"tipo": "banca", "id": item.id_banca, "descricao": iso(item.data_inicio_banca)}
-        for item in db.session.execute(
-            select(Banca.id_banca, Banca.data_inicio_banca)
-            .join(Membro, Membro.id_banca == Banca.id_banca)
-            .where(Membro.id_docente == user_id, Banca.situacao_banca == "agendada")
-        )
-    ]
     return blockers
 
 

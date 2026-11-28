@@ -14,7 +14,8 @@ def test_signup_hash_timestamp_and_optional_fields(app, signup, password):
         url_lattes_professor="https://lattes.cnpq.br/123",
     )
     assert user["email_usuario"] == "professor@example.com"
-    assert user["perfis"] == []
+    # CR-2026-0006: the teacher record brings the base profile with it.
+    assert user["perfis"] == ["professor"]
     assert user["data_criacao_usuario"].endswith("Z")
     assert sorted(user["professor"]["areas_interesse"]) == ["Engenharia", "IA"]
     with app.app_context():

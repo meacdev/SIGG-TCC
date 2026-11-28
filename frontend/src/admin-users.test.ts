@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BASE_PROFILE_NOTES,
+  BLOCKER_LABELS,
+  LINK_LABELS,
+  MANAGED_PROFILES,
+  PROFILE_LABELS,
   emptyUser,
   endOfDay,
   formatDay,
+  profileLabel,
   userPayload,
   validateUser,
   valuesFrom,
@@ -23,6 +29,7 @@ const teacher = (tipo: 'interno' | 'externo', email: string): ManagedUser => ({
   perfis: [],
   concessoes: [],
   vinculos_curso: [],
+  vinculos_academicos: { turma: 0, orientacao: 0, banca: 0 },
   data_expiracao_convite: null,
   professor: {
     tipo_professor: tipo,
@@ -102,5 +109,23 @@ describe('UC14: regras do formulário de usuário', () => {
     expect(formatDay('2026-11-27')).toBe('27/11/2026');
     expect(endOfDay('2026-12-31')).toBe('2026-12-31T23:59:59-04:00');
     expect(endOfDay('')).toBeNull();
+  });
+});
+
+describe('CR-2026-0005/0006: perfis de acesso × papéis no trabalho', () => {
+  it('só oferece perfis de acesso, sem orientador nem membro de banca', () => {
+    expect(Object.keys(PROFILE_LABELS).sort()).toEqual(
+      ['administrador', 'coordenador', 'estudante', 'professor', 'professor_disciplina'].sort(),
+    );
+    expect(profileLabel('professor')).toBe('Professor(a)');
+  });
+
+  it('perfis base acompanham o cadastro e não são geridos na tela', () => {
+    expect(MANAGED_PROFILES).not.toContain('professor');
+    expect(BASE_PROFILE_NOTES.professor).toMatch(/cadastro docente/);
+  });
+
+  it('vínculos acadêmicos cobrem os mesmos tipos que impedem a inativação', () => {
+    expect(Object.keys(LINK_LABELS).sort()).toEqual(Object.keys(BLOCKER_LABELS).sort());
   });
 });

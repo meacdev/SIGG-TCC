@@ -1,5 +1,6 @@
 /** Minimal integration example for React/TypeScript. Keep credentials in memory. */
-export type Perfil = "estudante" | "professor_disciplina" | "orientador" | "coordenador" | "avaliador";
+// CR-2026-0005: orientador e membro de banca são papéis no trabalho, não perfis de acesso.
+export type Perfil = "administrador" | "estudante" | "professor" | "professor_disciplina" | "coordenador";
 export interface Usuario {
   id_usuario: number;
   nome_usuario: string;

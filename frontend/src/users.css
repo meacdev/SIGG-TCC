@@ -23,8 +23,28 @@
 }
 .users-filter-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
+}
+.users-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.users-links div {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.users-links dt {
+  font-size: 13px;
+  color: #344c3c;
+}
+.users-links dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 700;
 }
 .users-search {
   grid-column: 1 / -1;
@@ -176,13 +196,19 @@ td .user-status {
   font-size: 12px;
   margin-top: 18px;
 }
+@media (max-width: 1100px) {
+  .users-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
   .users-filter-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 @media (max-width: 600px) {
-  .users-filter-grid {
+  .users-filter-grid,
+  .users-links {
     grid-template-columns: 1fr;
   }
   .users-profiles li {

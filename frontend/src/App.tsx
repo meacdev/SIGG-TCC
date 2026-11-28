@@ -88,7 +88,7 @@ const roleLabel = (user: User) =>
     : user.perfis.includes('administrador')
       ? 'Administração · secretaria'
       : user.professor
-        ? 'Professor / avaliador'
+        ? 'Professor(a)'
         : user.estudante
           ? 'Estudante'
           : 'Usuário';
@@ -539,7 +539,7 @@ function AccountForm({
           </div>
           <div>
             <dt>Tipo de cadastro</dt>
-            <dd>{receipt.professor ? 'Professor / avaliador' : 'Estudante'}</dd>
+            <dd>{receipt.professor ? 'Professor(a)' : 'Estudante'}</dd>
           </div>
         </dl>
         {receipt.professor && (

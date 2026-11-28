@@ -81,6 +81,7 @@ def register_external(class_id, data):
             instituicao_origem_professor=institution,
         )
     )
+    users.grant_base_profile(user.id_usuario, "professor")
     db.session.flush()
     db.session.add(
         Avaliador(

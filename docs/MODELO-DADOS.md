@@ -27,6 +27,7 @@ A migração roda em uma única transação. Se falhar, nada é alterado.
 - Titulação: `mestre` → `Mestre` (domínio `Especialista`, `Mestre`, `Doutor`).
 - Modalidade: `artigo_publicado`/`artigo_a_submeter` → `modalidade_trabalho_tcc = 'artigo'` + `tipo_artigo_trabalho_tcc = 'publicado'/'a_submeter'`.
 - Perfil `aluno` → `estudante`.
+- Migração 013 (CR-2026-0005 e CR-2026-0006): perfil `professor` criado e concedido a todo docente; perfis `orientador` e `avaliador` removidos com suas concessões. Os papéis continuam em `orientacao` e `membro_banca`.
 
 Registros antigos de `auditoria` continuam com `entidade_auditoria = 'trabalho'`/`'reuniao_orientacao'`: a auditoria é imutável. Registros novos usam `trabalho_tcc`/`ata_orientacao`.
 

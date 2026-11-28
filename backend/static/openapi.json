@@ -12270,7 +12270,25 @@
             "name": "perfil",
             "in": "query",
             "schema": {
-              "type": "string"
+              "enum": [
+                "administrador",
+                "estudante",
+                "professor",
+                "professor_disciplina",
+                "coordenador"
+              ]
+            }
+          },
+          {
+            "name": "vinculo",
+            "in": "query",
+            "description": "Papel acadêmico ativo (RN 10): turma ativa, orientação em andamento ou banca agendada.",
+            "schema": {
+              "enum": [
+                "turma",
+                "orientacao",
+                "banca"
+              ]
             }
           },
           {
@@ -13869,11 +13887,11 @@
             "items": {
               "type": "string",
               "enum": [
+                "administrador",
                 "estudante",
+                "professor",
                 "professor_disciplina",
-                "orientador",
-                "coordenador",
-                "avaliador"
+                "coordenador"
               ]
             }
           },
@@ -15585,6 +15603,29 @@
             "items": {
               "type": "object"
             }
+          },
+          "vinculos_academicos": {
+            "type": "object",
+            "description": "Quantidade de papéis acadêmicos ativos; sem conteúdo acadêmico.",
+            "properties": {
+              "turma": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "orientacao": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "banca": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "turma",
+              "orientacao",
+              "banca"
+            ]
           },
           "data_expiracao_convite": {
             "type": [

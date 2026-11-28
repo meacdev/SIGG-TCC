@@ -11,8 +11,10 @@ import {
   type SessionProps,
 } from './academic';
 import {
+  BASE_PROFILE_NOTES,
   BLOCKER_LABELS,
   COURSE_PROFILES,
+  LINK_LABELS,
   isCourseProfile,
   INSTITUTIONAL_DOMAIN,
   KIND_LABELS,
@@ -27,6 +29,7 @@ import {
   userPayload,
   validateUser,
   valuesFrom,
+  type AcademicLink,
   type Blocker,
   type Kind,
   type ManagedProfile,
@@ -61,6 +64,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
     situacao: '',
     tipo_cadastro: '',
     perfil: '',
+    vinculo: '',
     id_curso: '',
   });
   const [search, setSearch] = useState('');
@@ -298,6 +302,13 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
             value={filters.perfil}
             onChange={(value) => filter('perfil', value)}
             options={PROFILE_LABELS}
+          />
+          <FilterSelect
+            id="filtro-vinculo"
+            label="Vínculo acadêmico"
+            value={filters.vinculo}
+            onChange={(value) => filter('vinculo', value)}
+            options={BLOCKER_LABELS}
           />
           <FilterSelect
             id="filtro-curso"
@@ -691,12 +702,36 @@ function UserDetail({
       </div>
       <AccountStatus user={user} self={self} busy={busy} onAct={onAct} />
       <Profiles user={user} self={self} courses={courses} busy={busy} onAct={onAct} />
+      <AcademicLinks user={user} />
       <div className="academic-actions">
         <button type="button" className="secondary" onClick={onClose}>
           Fechar usuário
         </button>
       </div>
     </>
+  );
+}
+
+/** CR-2026-0005/0007: orientação, banca e turma são papéis do docente, não perfis de acesso. */
+function AcademicLinks({ user }: { user: ManagedUser }) {
+  if (!user.professor || !user.vinculos_academicos) return null;
+  const links = user.vinculos_academicos;
+  return (
+    <div className="academic-box">
+      <h2>Vínculos acadêmicos</h2>
+      <p className="academic-hint">
+        Papéis do docente em trabalhos, bancas e turmas. Nascem dos fluxos acadêmicos e não são
+        perfis de acesso; impedem a inativação enquanto estiverem ativos.
+      </p>
+      <dl className="users-links">
+        {(Object.keys(LINK_LABELS) as AcademicLink[]).map((kind) => (
+          <div key={kind}>
+            <dt>{LINK_LABELS[kind]}</dt>
+            <dd>{links[kind] ?? 0}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -901,7 +936,10 @@ function Profiles({
             <li key={profile}>
               <span>
                 <strong>{profileLabel(profile)}</strong>
-                <small>Atribuído pelos fluxos acadêmicos; não é alterado aqui.</small>
+                <small>
+                  {BASE_PROFILE_NOTES[profile] ||
+                    'Atribuído pelos fluxos acadêmicos; não é alterado aqui.'}
+                </small>
               </span>
             </li>
           ))}

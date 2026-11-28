@@ -149,7 +149,7 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 "--email",
                 "missing@example.com",
                 "--perfil",
-                "orientador",
+                "coordenador",
                 "--justificativa",
                 "Teste",
             ]
@@ -243,3 +243,30 @@ def test_postgres_migration_idempotent_and_audit_immutable(app, signup):
             with pytest.raises(SQLAlchemyError):
                 db.session.execute(text(statement))
             db.session.rollback()
+
+
+def test_profile_catalog_has_no_work_roles(app):
+    """CR-2026-0005: orientador e membro de banca são papéis no trabalho, não perfis."""
+    runner = app.test_cli_runner()
+    with app.app_context():
+        codes = set(db.session.scalars(select(Perfil.codigo_perfil)))
+    assert codes == {
+        "administrador",
+        "estudante",
+        "professor",
+        "professor_disciplina",
+        "coordenador",
+    }
+    for code in ("orientador", "avaliador", "professor"):
+        result = runner.invoke(
+            args=[
+                "conceder-perfil",
+                "--email",
+                "x@example.com",
+                "--perfil",
+                code,
+                "--justificativa",
+                "x",
+            ]
+        )
+        assert result.exit_code == 2, code

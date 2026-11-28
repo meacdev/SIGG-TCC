@@ -61,7 +61,7 @@ yarn db:seed
 yarn db:check
 ```
 
-`db:upgrade` aplica, em uma transação e com lock, todas as migrações pendentes de `backend/sql/migrations/` (hoje 001 e 005 a 012). Migrações já aplicadas têm o checksum conferido. Faça backup antes de atualizar um banco com dados. A migração aborta, sem apagar registros, se houver e-mails que diferem só por maiúsculas ou códigos equivalentes no mesmo período: resolva essas duplicatas antes.
+`db:upgrade` aplica, em uma transação e com lock, todas as migrações pendentes de `backend/sql/migrations/` (hoje 001 e 005 a 013). Migrações já aplicadas têm o checksum conferido. Faça backup antes de atualizar um banco com dados. A migração aborta, sem apagar registros, se houver e-mails que diferem só por maiúsculas ou códigos equivalentes no mesmo período: resolva essas duplicatas antes.
 
 Crie cada curso uma única vez. `db:check` confere a conexão e a estrutura sem criar dados.
 
