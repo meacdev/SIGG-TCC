@@ -54,6 +54,17 @@ def title(value, field="titulacao_professor"):
     return v.choice(canonical.get(key, value), field, TITLES)
 
 
+def grant_base_profile(user_id, code):
+    """Base profiles follow the registration itself (estudante, professor), never an admin grant.
+
+    CR-2026-0006: a teacher gets `professor` in the same transaction that creates the record.
+    """
+    profile = db.session.scalar(select(Perfil).where(Perfil.codigo_perfil == code))
+    if not profile:
+        raise APIError(503, "CONFIGURACAO_PENDENTE", "Inicialize os perfis do sistema.")
+    db.session.add(UsuarioPerfil(id_usuario=user_id, id_perfil=profile.id_perfil))
+
+
 def require_institution(teacher):
     """ck_professor_instituicao_externo: external professors need their institution."""
     if teacher.tipo_professor == "externo" and not teacher.instituicao_origem_professor:
@@ -150,6 +161,7 @@ def signup(data):
         require_institution(teacher)
         db.session.add(teacher)
         teacher.areas = areas(data.get("areas_interesse", []))
+        grant_base_profile(user.id_usuario, "professor")
     else:
         if any(
             k in data
@@ -178,10 +190,7 @@ def signup(data):
                 id_estudante=user.id_usuario, matricula_estudante=enrollment, id_curso=course_id
             )
         )
-        profile = db.session.scalar(select(Perfil).where(Perfil.codigo_perfil == "estudante"))
-        if not profile:
-            raise APIError(503, "CONFIGURACAO_PENDENTE", "Inicialize os perfis do sistema.")
-        db.session.add(UsuarioPerfil(id_usuario=user.id_usuario, id_perfil=profile.id_perfil))
+        grant_base_profile(user.id_usuario, "estudante")
     audit(user.id_usuario, "cadastro", "usuario", user.id_usuario)
     db.session.commit()
     # Expire relationships possibly read before their dependent rows were flushed.

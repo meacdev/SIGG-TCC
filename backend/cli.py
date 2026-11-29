@@ -11,14 +11,17 @@ from backend.db import db, utcnow
 from backend.models import Curso, Perfil, ProfessorCurso, Usuario, UsuarioPerfil
 from backend.services.classes import clear_course_role, get_period, has_course_role
 
+# Perfis de acesso (CR-2026-0005). Orientador e membro de banca são papéis no trabalho,
+# registrados em `orientacao` e `membro_banca`, e não perfis.
 PROFILES = {
     "administrador": "Administrador do sistema (secretaria)",
     "estudante": "Estudante",
+    "professor": "Professor (docente interno ou externo)",
     "professor_disciplina": "Professor da disciplina de TCC",
-    "orientador": "Orientador ou coorientador",
     "coordenador": "Coordenador de curso",
-    "avaliador": "Membro da banca",
 }
+# CR-2026-0006: `professor` acompanha o cadastro docente e não é concedido pelo terminal.
+GRANTABLE_PROFILES = [code for code in PROFILES if code != "professor"]
 
 
 def seed_profiles():
@@ -99,7 +102,7 @@ def register_cli(app):
 
     @app.cli.command("conceder-perfil")
     @click.option("--email", required=True)
-    @click.option("--perfil", type=click.Choice(list(PROFILES)), required=True)
+    @click.option("--perfil", type=click.Choice(GRANTABLE_PROFILES), required=True)
     @click.option("--id-curso", type=int)
     @click.option("--expira-em", help="ISO 8601 com fuso, por exemplo 2027-01-01T00:00:00Z.")
     @click.option("--departamento", help="Departamento/unidade; obrigatório para coordenador.")
