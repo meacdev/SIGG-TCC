@@ -13,7 +13,8 @@ import { DefenseManagement, ManuscriptAccess } from './defense-management';
 import { Defenses } from './defenses';
 import { StudentDocuments, VerifyDocument } from './documents';
 import { CorrectionReview } from './corrections';
-import { canAccess, type AcademicPage } from './navigation';
+import { Dashboard } from './dashboard';
+import { canAccess, landingPage, type AcademicPage } from './navigation';
 import { Users } from './users';
 import { AcceptInvite, ConfirmEmail } from './invites';
 import './academic.css';
@@ -22,6 +23,7 @@ type Page =
   | 'cadastro'
   | 'entrar'
   | 'recuperar-senha'
+  | 'painel'
   | 'perfil'
   | 'turmas'
   | 'matriculas'
@@ -42,6 +44,7 @@ const currentPage = (): Page => {
   return [
     'entrar',
     'recuperar-senha',
+    'painel',
     'perfil',
     'turmas',
     'matriculas',
@@ -69,6 +72,7 @@ const TITLES: Record<Page, string> = {
   cadastro: 'Crie sua conta',
   entrar: 'Entrar',
   'recuperar-senha': 'Recuperar senha',
+  painel: 'Dashboard',
   perfil: 'Meu cadastro',
   turmas: 'Turmas',
   matriculas: 'Matrículas',
@@ -99,6 +103,7 @@ const roleLabel = (user: User) =>
 
 type NavLink<P extends Page = Page> = { page: P; label: string; icon: IconName };
 const ACADEMIC_LINKS: NavLink<AcademicPage>[] = [
+  { page: 'painel', label: 'Dashboard', icon: 'grid' },
   { page: 'perfil', label: 'Meu cadastro', icon: 'user' },
   { page: 'turmas', label: 'Turmas', icon: 'users' },
   { page: 'matriculas', label: 'Matrículas', icon: 'cap' },
@@ -156,7 +161,9 @@ export function App() {
     document.title = `${TITLES[page]} · SIGG-TCC`;
     window.scrollTo(0, 0);
     if (protectedPage && !api.hasSession()) {
-      returnAfterLogin.current = window.location.hash;
+      // Em modo estrito o efeito roda duas vezes; a segunda já vê #/entrar e não deve apagar o destino.
+      if (!window.location.hash.startsWith('#/entrar'))
+        returnAfterLogin.current = window.location.hash;
       navigate('entrar');
     }
   }, [page]);
@@ -231,7 +238,7 @@ export function App() {
         Ir para o conteúdo
       </a>
       <aside className={`side ${menuOpen ? 'open' : ''}`} aria-label="Navegação principal">
-        <a className="brand" href={signedIn ? '#/perfil' : '#/entrar'}>
+        <a className="brand" href={signedIn ? `#/${landingPage(me)}` : '#/entrar'}>
           <span className="brand-symbol">
             <Icon name="cap" size={24} />
           </span>
@@ -326,7 +333,7 @@ export function App() {
               initialEmail={email}
               notice={notice}
               onLogin={() => {
-                const next = returnAfterLogin.current || '#/perfil';
+                const next = returnAfterLogin.current || `#/${landingPage(api.sessionUser())}`;
                 returnAfterLogin.current = '';
                 setMe(api.sessionUser());
                 window.history.replaceState(null, '', next);
@@ -343,6 +350,13 @@ export function App() {
                 setEmail(address);
                 sessionEnded('Senha redefinida com sucesso!');
               }}
+            />
+          )}
+          {view === 'painel' && api.hasSession() && (
+            <Dashboard
+              onSessionEnded={sessionEnded}
+              userName={me?.nome_usuario}
+              initialNotice={notice}
             />
           )}
           {view === 'perfil' && api.hasSession() && (

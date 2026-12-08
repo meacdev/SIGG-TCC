@@ -24,6 +24,9 @@ async function login(page: Page, email: string) {
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  // UC12: o login leva ao dashboard; o cadastro fica a um clique no menu.
+  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
+  await page.getByRole('link', { name: 'Meu cadastro' }).click();
   await expect(page.getByRole('heading', { name: 'Meu cadastro' })).toBeVisible();
   await expect(page.getByLabel('Nome completo')).toHaveValue('Pessoa de Teste');
 }

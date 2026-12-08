@@ -59,6 +59,9 @@ with app.app_context():
     from seed_corrections import seed as seed_corrections
 
     seed_corrections(app)
+    from seed_dashboard import seed as seed_dashboard
+
+    seed_dashboard(app)
 
 if __name__ == "__main__":
     # A single worker keeps the same in-memory database throughout the test run.

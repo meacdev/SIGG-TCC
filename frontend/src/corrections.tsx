@@ -5,6 +5,7 @@ import './defenses.css';
 import './corrections.css';
 import { dateTime, failure, gradeText } from './defenses';
 import { download } from './documents';
+import { hashParam } from './navigation';
 
 /** UC11 · situação da validação (RN05). */
 export type CorrectionStatus = 'aguardando_envio' | 'pendente' | 'aprovado' | 'correcoes_pendentes';
@@ -670,6 +671,23 @@ export function StudentCorrections({ onSessionEnded }: SessionProps) {
     );
   if (!items) return <p role="status">Carregando correções…</p>;
   if (!items.length) return null;
+  return <CorrectionList items={items} setItems={setItems} onSessionEnded={onSessionEnded} />;
+}
+
+function CorrectionList({
+  items,
+  setItems,
+  onSessionEnded,
+}: SessionProps & {
+  items: CorrectionRequest[];
+  setItems: React.Dispatch<React.SetStateAction<CorrectionRequest[] | null>>;
+}) {
+  // FA02 (UC12): o atalho do dashboard leva direto à solicitação indicada.
+  useEffect(() => {
+    const wanted = hashParam('solicitacao');
+    if (wanted)
+      document.getElementById(`solicitacao-${wanted}`)?.scrollIntoView({ block: 'start' });
+  }, []);
   return (
     <section aria-labelledby="minhas-correcoes" className="student-corrections">
       <div className="section-heading">
@@ -744,7 +762,10 @@ function StudentRequest({
     }
   }
   return (
-    <article className="academic-box correction-request">
+    <article
+      className="academic-box correction-request"
+      id={`solicitacao-${request.id_solicitacao}`}
+    >
       <RequestFacts request={request} viewer="estudante" />
       {message && <Notice message={message} />}
       {success && <Notice success message={success} />}

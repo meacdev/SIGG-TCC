@@ -81,13 +81,14 @@ test('UC13: estudante não vê nem acessa o painel de monitoramento', async ({ p
   await page.getByLabel('E-mail', { exact: true }).fill('estudante@example.com');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
   expect(await Promise.all(await menuItems(page))).toEqual([
+    'Dashboard',
     'Meu cadastro',
     'Matrículas',
     'Trabalhos',
     'Reuniões',
-    'Minhas atas',
+    'Atas e correções',
   ]);
   // Pelo endereço, a página proibida leva de volta para "Meu cadastro".
   await page.goto('/#/monitoramento');
@@ -103,8 +104,9 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
   await page.getByLabel('E-mail', { exact: true }).fill('professora@example.com');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
   expect(await Promise.all(await menuItems(page))).toEqual([
+    'Dashboard',
     'Meu cadastro',
     'Turmas',
     'Matrículas',
@@ -113,5 +115,6 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
     'Monitorar Prazos',
     'Organizar defesas',
     'Minhas bancas',
+    'Validar correções',
   ]);
 });

@@ -7,6 +7,7 @@ import type { User } from './types';
  * aqui só se decide o que aparece no menu e para onde levar quem digita um endereço proibido.
  */
 export type AcademicPage =
+  | 'painel'
   | 'perfil'
   | 'turmas'
   | 'matriculas'
@@ -33,6 +34,8 @@ const isCourseStaff = (user: Access) =>
 const isAdministrator = (user: Access) => user.perfis.includes('administrador');
 
 const RULES: Record<AcademicPage, (user: Access) => boolean> = {
+  // UC12 (pré-condição 2): estudantes e docentes; orientação e avaliação vêm dos vínculos.
+  painel: (user) => isStudent(user) || isTeacher(user),
   perfil: () => true,
   turmas: isCourseStaff,
   // Estudante faz autoinscrição; a equipe da disciplina gerencia as matrículas.
@@ -51,6 +54,17 @@ const RULES: Record<AcademicPage, (user: Access) => boolean> = {
   'manuscrito-banca': () => true,
   usuarios: isAdministrator,
 };
+
+/** Primeira tela após o login: o dashboard, quando o perfil possui um (UC12). */
+export function landingPage(user: Access | null): AcademicPage {
+  return user && canAccess('painel', user) ? 'painel' : 'perfil';
+}
+
+/** FA02 (UC12): identificador positivo passado pelo atalho no endereço (#/pagina?chave=ID). */
+export function hashParam(name: string): string | null {
+  const value = new URLSearchParams(window.location.hash.split('?')[1]).get(name);
+  return value && /^[1-9][0-9]{0,17}$/.test(value) ? value : null;
+}
 
 export function canAccess(page: AcademicPage, user: Access): boolean {
   return RULES[page](user);
