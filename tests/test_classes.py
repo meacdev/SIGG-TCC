@@ -74,6 +74,7 @@ def test_permissions_and_scope(app, client, teacher, class_payload, signup, logi
             ProfessorCurso(
                 id_professor=user["id_usuario"],
                 id_curso=2,
+                professor_disciplina_professor_curso=True,
                 data_inicio_professor_curso=utcnow().date() - timedelta(days=1),
             )
         )
@@ -188,7 +189,10 @@ def test_coordinator_can_assign_teacher_and_catalogs(
 
 def test_expired_profile_and_future_or_ended_course_link(app, client, teacher, class_payload):
     with app.app_context():
-        association = db.session.scalar(select(UsuarioPerfil))
+        # The teacher also holds the base `professor` profile (CR-2026-0006).
+        association = db.session.scalar(
+            select(UsuarioPerfil).join(Perfil).where(Perfil.codigo_perfil == "professor_disciplina")
+        )
         association.data_expiracao_usuario_perfil = utcnow() - timedelta(seconds=1)
         db.session.commit()
     assert (

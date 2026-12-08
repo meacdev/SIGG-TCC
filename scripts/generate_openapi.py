@@ -127,12 +127,13 @@ schemas = {
             "perfis": {
                 "type": "array",
                 "items": string(
+                    # CR-2026-0005: orientador e membro de banca são papéis, não perfis.
                     enum=[
+                        "administrador",
                         "estudante",
+                        "professor",
                         "professor_disciplina",
-                        "orientador",
                         "coordenador",
-                        "avaliador",
                     ]
                 ),
             },
