@@ -11,6 +11,7 @@ const MENU: AcademicPage[] = [
   'monitoramento',
   'organizar-defesas',
   'bancas',
+  'correcoes',
   'documentos',
   'usuarios',
 ];
@@ -34,7 +35,7 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
 
   it('professor sem perfil de gestão não vê Minhas atas nem as telas da disciplina', () => {
     const user = { perfis: [], professor: teacher() };
-    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas']);
+    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas', 'correcoes']);
   });
 
   it('professor da disciplina vê as telas de gestão da turma', () => {
@@ -48,6 +49,7 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
       'monitoramento',
       'organizar-defesas',
       'bancas',
+      'correcoes',
     ]);
   });
 
@@ -57,9 +59,9 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
     expect(visible(coordinator)).toEqual(visible(subject));
   });
 
-  it('docente externo vê só cadastro, orientações, reuniões e bancas', () => {
+  it('docente externo vê só cadastro, orientações, reuniões, bancas e correções', () => {
     const user = { perfis: ['professor', 'professor_disciplina'], professor: teacher('externo') };
-    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas']);
+    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas', 'correcoes']);
   });
 
   it('conta sem vínculo acadêmico vê apenas Meu cadastro', () => {
