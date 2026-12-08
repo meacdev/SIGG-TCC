@@ -12,7 +12,15 @@ from reportlab.pdfgen.canvas import Canvas
 from sqlalchemy import select
 
 from backend.db import db, utcnow
-from backend.defense_models import Avaliador, Banca, Matricula, Membro, Orientacao, Rubrica
+from backend.defense_models import (
+    Avaliador,
+    Banca,
+    Manuscrito,
+    Matricula,
+    Membro,
+    Orientacao,
+    Rubrica,
+)
 from backend.document_models import Ata, Documento, ModeloDocumento, Solicitacao
 from backend.models import Usuario
 from backend.services import classes, pdf_storage, works
@@ -121,6 +129,13 @@ def seed(app):
                 record.data_resposta_orientacao = utcnow()
             stage = works.serialize(work)["id_etapa"]
             manuscript = pdf_storage.save(pdf(f"Manuscrito {title}"), "manuscrito.pdf", 1)
+            db.session.add(
+                Manuscrito(
+                    id_etapa_trabalho=stage,
+                    id_arquivo_pdf=manuscript.id_arquivo_pdf,
+                    versao_manuscrito_trabalho=1,
+                )
+            )
             banca = Banca(
                 id_etapa_trabalho=stage,
                 id_rubrica=rubric.id_rubrica,

@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from backend.academic_models import NotificacaoAcademica
 from backend.db import db, utcnow
-from backend.defense_models import Banca, Etapa, Orientacao, Rubrica
+from backend.defense_models import Banca, Etapa, Manuscrito, Orientacao, Rubrica
 from backend.document_models import (
     Ata,
     Documento,
@@ -49,6 +49,14 @@ def concluded_defense(app, work, user_id, *, signed=False, deadline_days=10):
         )
         manuscript = pdf_storage.save(pdf_bytes("Manuscrito"), "manuscrito.pdf", user_id)
         db.session.add(rubric)
+        # PostgreSQL: a banca referencia o manuscrito da etapa (FK composta da migração 010).
+        db.session.add(
+            Manuscrito(
+                id_etapa_trabalho=stage.id_etapa_trabalho,
+                id_arquivo_pdf=manuscript.id_arquivo_pdf,
+                versao_manuscrito_trabalho=1,
+            )
+        )
         db.session.flush()
         start = utcnow() - timedelta(days=1)
         banca = Banca(
