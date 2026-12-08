@@ -37,7 +37,7 @@ def make_examiner(app, user_id, banca_id, role="presidente"):
                     id_avaliador=user_id,
                     tipo_avaliador="interno",
                     instituicao_avaliador="UEA",
-                    titulacao_avaliador="doutorado",
+                    titulacao_avaliador="Doutor",
                 )
             )
         banca = db.session.get(Banca, banca_id)

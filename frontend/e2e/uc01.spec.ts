@@ -73,6 +73,7 @@ test('docente: cadastro, consulta, edição, conflito, alteração de e-mail e i
   await page.getByLabel('E-mail', { exact: true }).fill(newEmail);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await page.getByRole('link', { name: 'Meu cadastro' }).click();
   await page.getByRole('button', { name: 'Inativar conta', exact: true }).click();
   await page.getByLabel('Confirme sua senha atual').fill('senha incorreta');
   await page.getByRole('button', { name: 'Confirmar inativação' }).click();
