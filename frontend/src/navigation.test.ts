@@ -57,8 +57,8 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
     expect(visible(coordinator)).toEqual(visible(subject));
   });
 
-  it('avaliador externo vê só cadastro, orientações, reuniões e bancas', () => {
-    const user = { perfis: ['avaliador', 'professor_disciplina'], professor: teacher('externo') };
+  it('docente externo vê só cadastro, orientações, reuniões e bancas', () => {
+    const user = { perfis: ['professor', 'professor_disciplina'], professor: teacher('externo') };
     expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas']);
   });
 

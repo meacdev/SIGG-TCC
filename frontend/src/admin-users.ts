@@ -35,6 +35,8 @@ export interface ManagedUser {
   perfis: string[];
   concessoes: Grant[];
   vinculos_curso: CourseLink[];
+  /** CR-2026-0007: quantos papéis acadêmicos ativos o docente tem, sem conteúdo acadêmico. */
+  vinculos_academicos?: Record<AcademicLink, number>;
   data_expiracao_convite: string | null;
   /** Só na resposta da alteração: novo e-mail aguardando confirmação. */
   alteracao_email?: { novo_email: string; enviado: boolean | null } | null;
@@ -47,8 +49,9 @@ export interface ManagedUser {
   };
 }
 /** Vínculos que impedem a inativação (RN 10), devolvidos com `UC_14_M12`. */
+export type AcademicLink = 'turma' | 'orientacao' | 'banca';
 export interface Blocker {
-  tipo: 'turma' | 'orientacao' | 'banca';
+  tipo: AcademicLink;
   id: number;
   descricao: string;
 }
@@ -69,12 +72,25 @@ export const PROFILE_LABELS: Record<string, string> = {
   administrador: 'Administrador(a)',
   coordenador: 'Coordenador(a) de curso',
   professor_disciplina: 'Professor(a) da disciplina',
-  orientador: 'Orientador(a)',
-  avaliador: 'Membro de banca',
+  professor: 'Professor(a)',
   estudante: 'Estudante',
 };
 export const profileLabel = (code: string) => PROFILE_LABELS[code] || code;
-/** Perfis concedidos aqui; orientador, avaliador e estudante nascem dos fluxos acadêmicos (RN 06). */
+/**
+ * Perfis que acompanham o próprio cadastro (CR-2026-0006) e não são alterados nesta tela.
+ * Orientador e membro de banca não são perfis: são papéis no trabalho (CR-2026-0005).
+ */
+export const BASE_PROFILE_NOTES: Record<string, string> = {
+  professor: 'Atribuído pelo cadastro docente; não é alterado aqui.',
+  estudante: 'Atribuído pelo cadastro de estudante; não é alterado aqui.',
+};
+/** Papéis acadêmicos ativos, filtráveis e contados na ficha (RN 10, CR-2026-0007). */
+export const LINK_LABELS: Record<AcademicLink, string> = {
+  orientacao: 'Orientações em andamento',
+  banca: 'Bancas agendadas',
+  turma: 'Turmas ativas',
+};
+/** Perfis concedidos aqui, por curso ou globais (RN 06). */
 export const MANAGED_PROFILES: ManagedProfile[] = [
   'professor_disciplina',
   'coordenador',

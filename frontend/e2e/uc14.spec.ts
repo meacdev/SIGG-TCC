@@ -54,11 +54,33 @@ test('UC14: pré-cadastra docente, concede perfil e ativa a conta pelo convite',
   await expect(
     page.getByText('Professor(a) da disciplina · Sistemas de Informação', { exact: true }),
   ).toBeVisible();
+  // CR-2026-0006: o docente já nasce com o perfil base Professor(a), atribuído pelo cadastro.
+  await expect(
+    page.getByText('Atribuído pelo cadastro docente; não é alterado aqui.', { exact: true }),
+  ).toBeVisible();
+  // CR-2026-0007: orientação, banca e turma aparecem como vínculos, não como perfis.
+  await expect(page.getByRole('heading', { name: 'Vínculos acadêmicos' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('uc14-gestao.png'), fullPage: true });
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
   ).toEqual([]);
+
+  // CR-2026-0005: o filtro de perfil só oferece perfis de acesso.
+  const profileFilter = page.getByLabel('Perfil de acesso', { exact: true });
+  await expect(profileFilter.locator('option', { hasText: 'Orientador' })).toHaveCount(0);
+  await expect(profileFilter.locator('option', { hasText: 'Membro de banca' })).toHaveCount(0);
+  await page.getByLabel('Nome, e-mail ou matrícula', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click();
+  await profileFilter.selectOption('professor');
+  await expect(page.getByRole('table')).toHaveAccessibleName('1 usuário(s) encontrado(s)');
+  await expect(
+    page.getByRole('cell', { name: 'Professor(a), Professor(a) da disciplina', exact: true }),
+  ).toBeVisible();
+  await page.getByLabel('Vínculo acadêmico', { exact: true }).selectOption('banca');
+  await expect(
+    page.getByText('Nenhum usuário encontrado para os filtros informados.'),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: /Sair da conta/ }).click();
   await expect(page.getByText('Você saiu da sua conta.', { exact: true })).toBeVisible();

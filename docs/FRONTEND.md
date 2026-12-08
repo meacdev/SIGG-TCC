@@ -41,7 +41,7 @@ O login permite utilizar as operações protegidas. A gestão de turmas do UC03 
 | Tema | Implementação |
 | --- | --- |
 | Titulação dos estudantes | Segue a API e a decisão já registrada em `docs/REQUISITOS.md`: estudantes informam matrícula/curso; titulação aplica-se a docentes. |
-| Atores docentes | Orientadores, professores, coordenadores e membros de banca usam o cadastro docente. A interface não permite autoconceder papéis privilegiados. |
+| Atores docentes | Orientadores, professores, coordenadores e membros de banca usam o cadastro docente, que concede o perfil base `professor`. Orientador e membro de banca são papéis no trabalho, não perfis de acesso (CR-2026-0005). A interface não permite autoconceder papéis privilegiados. |
 | E-mail repetido | Utiliza `409 UC_01_M04`, conforme o catálogo de mensagens, corrigindo a referência contraditória a M01 na RN03. |
 | Timestamp | ETag real da API, enviado em `If-Match` ao editar ou inativar. Conflitos 412/428 exigem recarga explícita; não sobrescrevem silenciosamente o registro. |
 | Exclusão | `DELETE /usuarios/me` inativa a conta e revoga as sessões no servidor; não elimina o histórico acadêmico. |

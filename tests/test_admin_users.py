@@ -577,3 +577,67 @@ def test_institutional_email_rule(client, admin, teacher):
     assert error_code(denied) == "UC_14_M03"
     kept = client.patch(legacy, json={"nome_usuario": "Nome Mantido"}, headers=auth)
     assert kept.status_code == 200
+
+
+def test_teacher_base_profile_follows_registration(client, admin):
+    """CR-2026-0006: every teacher has `professor`, and it is never granted by hand."""
+    marker = uuid4().hex[:10]
+    teacher = create(client, admin, docente(email_usuario=f"{marker}@uea.edu.br"))
+    assert teacher.json["data"]["perfis"] == ["professor"]
+    query = lambda **args: client.get(BASE, query_string=args, headers=admin["headers"])  # noqa: E731
+    by_profile = {
+        item["id_usuario"] for item in query(perfil="professor", per_page=100).json["data"]
+    }
+    by_kind = {
+        item["id_usuario"] for item in query(tipo_cadastro="docente", per_page=100).json["data"]
+    }
+    assert teacher.json["data"]["id_usuario"] in by_profile
+    # The admin fixture signs up as a teacher too, so both filters must see the same accounts.
+    assert by_kind <= by_profile
+    url = f"{BASE}/{teacher.json['data']['id_usuario']}/perfis"
+    auth = versioned(admin, teacher)
+    granted = client.post(
+        url, json={"codigo_perfil": "professor", "justificativa": "x"}, headers=auth
+    )
+    revoked = client.post(
+        f"{url}/revogar", json={"codigo_perfil": "professor", "justificativa": "x"}, headers=auth
+    )
+    assert error_code(granted) == error_code(revoked) == "UC_14_M03"
+
+
+def test_academic_link_filter_and_counts(app, client, admin, teacher):
+    """CR-2026-0007: roles in works and committees are links, not access profiles."""
+    from backend.defense_models import Orientacao, TrabalhoTcc
+
+    student = create(
+        client,
+        admin,
+        payload(tipo_cadastro="estudante", matricula_estudante=uuid4().hex[:12], id_curso=1),
+    ).json["data"]
+    with app.app_context():
+        work = TrabalhoTcc(
+            id_estudante=student["id_usuario"],
+            titulo_trabalho_tcc="Trabalho",
+            modalidade_trabalho_tcc="monografia",
+        )
+        db.session.add(work)
+        db.session.flush()
+        db.session.add(
+            Orientacao(
+                id_trabalho_tcc=work.id_trabalho_tcc,
+                id_professor=teacher["id_usuario"],
+                papel_orientacao="orientador",
+                situacao_aceite_orientacao="aceito",
+                id_usuario_registro=student["id_usuario"],
+            )
+        )
+        db.session.commit()
+    query = lambda **args: client.get(BASE, query_string=args, headers=admin["headers"])  # noqa: E731
+    advising = [item["id_usuario"] for item in query(vinculo="orientacao").json["data"]]
+    assert advising == [teacher["id_usuario"]]
+    assert query(vinculo="banca").json["meta"]["total"] == 0
+    assert query(vinculo="orientador").status_code == 422
+    detail = client.get(f"{BASE}/{teacher['id_usuario']}", headers=admin["headers"]).json["data"]
+    assert detail["vinculos_academicos"] == {"turma": 0, "orientacao": 1, "banca": 0}
+    assert "orientador" not in detail["perfis"]
+    assert sorted(detail["perfis"]) == ["professor", "professor_disciplina"]
