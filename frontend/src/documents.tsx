@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
+import { StudentCorrections } from './corrections';
 import { failure, gradeText, type Defense } from './defenses';
 import { decimal } from './official-rubric';
 
@@ -412,8 +413,16 @@ export function StudentDocuments({
     <section className="defense-portal">
       <div className="page-intro">
         <span className="eyebrow">DOCUMENTOS ACADÊMICOS</span>
+        <h2>Atas e correções</h2>
+        <p>
+          Envie as correções solicitadas pela banca e acompanhe a liberação da ata assinada do seu
+          trabalho.
+        </p>
+      </div>
+      <StudentCorrections onSessionEnded={onSessionEnded} />
+      <div className="section-heading">
+        <span>02</span>
         <h2>Minhas atas</h2>
-        <p>Acompanhe a liberação dos documentos do seu trabalho.</p>
       </div>
       {message && <Notice message={message} />}
       {!items.length && !message && (

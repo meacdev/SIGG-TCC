@@ -12,6 +12,7 @@ import { Monitoring } from './monitoring';
 import { DefenseManagement, ManuscriptAccess } from './defense-management';
 import { Defenses } from './defenses';
 import { StudentDocuments, VerifyDocument } from './documents';
+import { CorrectionReview } from './corrections';
 import { canAccess, type AcademicPage } from './navigation';
 import { Users } from './users';
 import { AcceptInvite, ConfirmEmail } from './invites';
@@ -30,6 +31,7 @@ type Page =
   | 'organizar-defesas'
   | 'manuscrito-banca'
   | 'bancas'
+  | 'correcoes'
   | 'documentos'
   | 'verificar-documento'
   | 'usuarios'
@@ -49,6 +51,7 @@ const currentPage = (): Page => {
     'organizar-defesas',
     'manuscrito-banca',
     'bancas',
+    'correcoes',
     'documentos',
     'verificar-documento',
     'usuarios',
@@ -75,7 +78,8 @@ const TITLES: Record<Page, string> = {
   'organizar-defesas': 'Organizar defesas',
   'manuscrito-banca': 'Manuscrito da defesa',
   bancas: 'Minhas bancas',
-  documentos: 'Minhas atas',
+  correcoes: 'Validar correções',
+  documentos: 'Atas e correções',
   'verificar-documento': 'Verificar documento',
   usuarios: 'Usuários',
   'aceitar-convite': 'Ativar conta',
@@ -103,7 +107,8 @@ const ACADEMIC_LINKS: NavLink<AcademicPage>[] = [
   { page: 'monitoramento', label: 'Monitorar Prazos', icon: 'clock' },
   { page: 'organizar-defesas', label: 'Organizar defesas', icon: 'cal' },
   { page: 'bancas', label: 'Minhas bancas', icon: 'users' },
-  { page: 'documentos', label: 'Minhas atas', icon: 'file' },
+  { page: 'correcoes', label: 'Validar correções', icon: 'check' },
+  { page: 'documentos', label: 'Atas e correções', icon: 'file' },
   { page: 'usuarios', label: 'Usuários', icon: 'shield' },
 ];
 const ACCESS_LINKS: NavLink[] = [
@@ -358,6 +363,9 @@ export function App() {
             <ManuscriptAccess onSessionEnded={sessionEnded} />
           )}
           {view === 'bancas' && api.hasSession() && <Defenses onSessionEnded={sessionEnded} />}
+          {view === 'correcoes' && api.hasSession() && (
+            <CorrectionReview onSessionEnded={sessionEnded} />
+          )}
           {view === 'documentos' && api.hasSession() && (
             <StudentDocuments onSessionEnded={sessionEnded} />
           )}

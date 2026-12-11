@@ -68,6 +68,7 @@ def create_app(test_config=None):
         auth,
         catalogs,
         classes,
+        corrections,
         defense_management,
         defenses,
         documents,
@@ -91,6 +92,7 @@ def create_app(test_config=None):
         defense_management.bp,
         defenses.bp,
         documents.bp,
+        corrections.bp,
     ):
         app.register_blueprint(blueprint)
     register_cli(app)

@@ -13,7 +13,7 @@
 - O gestor pode buscar um avaliador existente ou cadastrá-lo em **Adicionar membro externo**, com nome, e-mail, titulação e instituição. O convite orienta o avaliador recém-cadastrado a usar **Recuperar senha** para definir sua senha pelo e-mail informado.
 - Configure `FRONTEND_URL` para os links do portal e `PRIVATE_STORAGE_DIR` para o armazenamento com acesso restrito. O padrão é `instance/private`.
 - Execute periodicamente `flask --app backend.app:create_app enviar-notificacoes-academicas` no ambiente da aplicação. O salvamento registra os avisos e tenta enviar os convites ou atualizações assim que o agendamento é confirmado. A fila persiste o ICS de cada versão, guarda falhas para nova tentativa e programa o lembrete quando há mais de 24 horas de antecedência. A entrega real por SMTP depende da configuração institucional.
-- Os PDFs usam modelos operacionais do SIGG-TCC. O NUCOMP precisa homologar o conteúdo institucional. A solicitação de correção já pode ser registrada com o resultado da banca, enquanto a submissão e validação das correções segue o planejamento do TP04.
+- Os PDFs usam modelos operacionais do SIGG-TCC. O NUCOMP precisa homologar o conteúdo institucional. A solicitação de correção é registrada com o resultado da banca. O envio da versão corrigida e a validação pelo orientador estão em [UC11](UC11.md).
 - O contrato OpenAPI concentra os caminhos das APIs. O cenário automatizado `tests/test_defense_workflow.py` cobre as etapas de rubrica, manuscrito, banca, notas e emissão de PDFs.
 
 ## Rastreabilidade com os diagramas do TP02

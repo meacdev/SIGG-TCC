@@ -84,6 +84,8 @@ def deliver(ids=None):
                 "convite_banca",
                 "reagendamento_banca",
                 "lembrete_banca",
+                "correcao_enviada",
+                "parecer_correcao",
             ]
         ),
         eligible,

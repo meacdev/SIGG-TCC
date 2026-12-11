@@ -87,7 +87,7 @@ test('UC13: estudante não vê nem acessa o painel de monitoramento', async ({ p
     'Matrículas',
     'Trabalhos',
     'Reuniões',
-    'Minhas atas',
+    'Atas e correções',
   ]);
   // Pelo endereço, a página proibida leva de volta para "Meu cadastro".
   await page.goto('/#/monitoramento');
@@ -113,5 +113,6 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
     'Monitorar Prazos',
     'Organizar defesas',
     'Minhas bancas',
+    'Validar correções',
   ]);
 });

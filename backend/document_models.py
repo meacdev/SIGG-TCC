@@ -87,10 +87,28 @@ class Solicitacao(db.Model):
     data_registro_solicitacao_correcao = db.Column(
         UTCDateTime, nullable=False, default=utcnow, server_default=db.func.now()
     )
+    banca = db.relationship("Banca")
 
 
 class EntregaCorrecao(db.Model):
     __tablename__ = "entrega_correcao"
+    __table_args__ = (
+        # UC11 RN03 (migration 014): one version awaiting the advisor's decision at a time.
+        db.Index(
+            "uq_correcao_pendente",
+            "id_solicitacao_correcao",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_correcao = 'pendente'"),
+            postgresql_where=db.text("situacao_entrega_correcao = 'pendente'"),
+        ),
+        db.Index(
+            "uq_correcao_aprovada",
+            "id_solicitacao_correcao",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_correcao = 'aprovado'"),
+            postgresql_where=db.text("situacao_entrega_correcao = 'aprovado'"),
+        ),
+    )
     id_entrega_correcao = db.Column(ID, primary_key=True)
     id_solicitacao_correcao = db.Column(
         ID, db.ForeignKey("solicitacao_correcao.id_solicitacao_correcao"), nullable=False
@@ -107,3 +125,5 @@ class EntregaCorrecao(db.Model):
     data_validacao_entrega_correcao = db.Column(UTCDateTime)
     parecer_entrega_correcao = db.Column(db.Text)
     arquivo = db.relationship(ArquivoPDF)
+    solicitacao = db.relationship(Solicitacao)
+    validador = db.relationship("Professor")
