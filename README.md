@@ -2,7 +2,7 @@
 
 Sistema de Gestão de TCC: API REST em Python/Flask (`backend/`) e interface React/TypeScript (`frontend/`).
 
-O sistema cobre cadastro e login com recuperação de senha por e-mail (UC01–UC02), turmas (UC03), matrículas (UC04), atas de orientação (UC05), trabalhos (UC06) e o monitoramento de prazos (UC13). Também cobre a organização de defesas, a avaliação pela rubrica oficial, a ata e os documentos da banca, além da validação das correções pós-defesa pelo orientador (UC11). A ordem de dependência dos módulos acadêmicos é **UC03 → UC04 → UC06 → UC05**. Detalhes em [UC03](docs/UC03.md), [UC04](docs/UC04.md), [UC05](docs/UC05.md), [UC06](docs/UC06.md), [UC11](docs/UC11.md), [UC13](docs/UC13.md) e [Defesas (TP03)](docs/TP03-DEFESAS.md).
+O sistema cobre cadastro e login com recuperação de senha por e-mail (UC01–UC02), turmas (UC03), matrículas (UC04), atas de orientação (UC05), trabalhos (UC06) e o monitoramento de prazos (UC13). Também cobre a organização de defesas, a avaliação pela rubrica oficial, a ata e os documentos da banca, além da validação das correções pós-defesa pelo orientador (UC11) e do dashboard por perfil e vínculo (UC12). A ordem de dependência dos módulos acadêmicos é **UC03 → UC04 → UC06 → UC05**. Detalhes em [UC03](docs/UC03.md), [UC04](docs/UC04.md), [UC05](docs/UC05.md), [UC06](docs/UC06.md), [UC11](docs/UC11.md), [UC12](docs/UC12.md), [UC13](docs/UC13.md) e [Defesas (TP03)](docs/TP03-DEFESAS.md).
 
 Tecnologias: SQLAlchemy, PostgreSQL, Flask-JWT-Extended, Argon2id, python-dotenv, React, Vite e Vitest. A aplicação não cria tabelas ao iniciar: o esquema evolui por migrações SQL versionadas em `backend/sql/migrations/`. O banco segue o [modelo de dados atualizado](docs/MODELO-DADOS.md).
 

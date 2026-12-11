@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
+import { hashParam } from './navigation';
 import { Notice } from './components';
 import { dateTime, failure } from './defenses';
 import { OfficialRubric } from './official-rubric';
@@ -54,7 +55,7 @@ export function DefenseManagement({
   onSessionEnded: (message: string) => void;
 }) {
   const [classes, setClasses] = useState<ClassOption[]>([]);
-  const [classId, setClassId] = useState('');
+  const [classId, setClassId] = useState(() => hashParam('turma') ?? '');
   const [schedule, setSchedule] = useState<Scheduling>({ trabalhos: [], bancas: [] });
   const [people, setPeople] = useState<Person[]>([]);
   const [known, setKnown] = useState<Record<number, string>>({});

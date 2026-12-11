@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
+import { hashParam } from './navigation';
 import { Notice } from './components';
 import { catalog, failure, Pager, sessionError, type SessionProps } from './academic';
 
@@ -33,7 +34,7 @@ interface Attendance {
 }
 export function Meetings({ onSessionEnded }: SessionProps) {
   const [stages, setStages] = useState<Stage[]>([]),
-    [selected, setSelected] = useState(''),
+    [selected, setSelected] = useState(() => hashParam('etapa') ?? ''),
     [rows, setRows] = useState<Meeting[]>([]),
     [overview, setOverview] = useState<Attendance[]>([]),
     [teacher, setTeacher] = useState(false);

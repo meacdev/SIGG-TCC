@@ -60,8 +60,9 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   await expect(page.getByRole('alert')).toContainText('E-mail ou senha inválidos');
   await page.getByLabel('Senha', { exact: true }).fill(newPassword);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro' })).toHaveCount(1);
+  // UC12: estudantes e docentes entram pelo dashboard.
+  await expect(page).toHaveURL(/#\/painel$/);
+  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Área acadêmica' })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Login realizado com sucesso!');
 });

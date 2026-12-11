@@ -16,7 +16,8 @@ export type IconName =
   | 'cal'
   | 'menu'
   | 'key'
-  | 'plus';
+  | 'plus'
+  | 'grid';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -47,6 +48,14 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       </>
     ),
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </>
+    ),
     key: (
       <>
         <circle cx="8" cy="15" r="4" />

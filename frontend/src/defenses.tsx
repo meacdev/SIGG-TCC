@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
+import { hashParam } from './navigation';
 import { Icon, Notice } from './components';
 import './defenses.css';
 import { download, DocumentsPanel } from './documents';
@@ -104,6 +105,11 @@ export function Defenses({ onSessionEnded }: { onSessionEnded: (message: string)
       setLoading(false);
     }
   }
+  // FA02 (UC12): atalho do dashboard abre direto a ficha da banca pendente.
+  useEffect(() => {
+    const wanted = hashParam('banca');
+    if (wanted) void load(Number(wanted));
+  }, []);
   useEffect(() => {
     let active = true;
     setLoading(true);

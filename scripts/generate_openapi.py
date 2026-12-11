@@ -5,6 +5,7 @@ from pathlib import Path
 
 from openapi_academic import extend
 from openapi_corrections import extend as extend_corrections
+from openapi_dashboard import extend as extend_dashboard
 from openapi_defense_management import extend as extend_defense_management
 from openapi_defenses import extend as extend_defenses
 from openapi_documents import extend as extend_documents
@@ -466,6 +467,7 @@ extend_works(paths, schemas, operation, obj, string, identifier)
 extend_defenses(paths, schemas, operation, obj, string, identifier)
 extend_documents(paths, schemas, operation, obj, string, identifier)
 extend_corrections(paths, schemas, operation, obj, string, identifier)
+extend_dashboard(paths, schemas, operation, obj, string, identifier)
 extend_defense_management(paths, schemas, operation, obj, string, identifier)
 extend_meetings(paths, schemas, operation, obj, string, identifier)
 extend_monitoring(paths, schemas, operation, obj, string, identifier)
