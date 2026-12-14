@@ -116,5 +116,7 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
     'Organizar defesas',
     'Minhas bancas',
     'Validar correções',
+    'Entregas finais',
+    'Relatórios',
   ]);
 });
