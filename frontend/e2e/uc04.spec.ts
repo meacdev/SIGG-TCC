@@ -11,7 +11,7 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
   const token = (
     await (
       await request.post('http://127.0.0.1:5001/api/v1/auth/login', {
-        data: { email_usuario: 'professora@example.com', senha: 'Senha de teste UC03 123' },
+        data: { email_usuario: 'professora@uea.edu.br', senha: 'Senha de teste UC03 123' },
       })
     ).json()
   ).data.access_token;
@@ -33,12 +33,12 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
       })
     ).json()
   ).data;
-  await login(page, 'estudante@example.com');
+  await login(page, 'estudante@uea.edu.br');
   await page.getByLabel('Código de acesso da turma', { exact: true }).fill(turma.codigo_acesso);
   await page.getByRole('button', { name: 'Confirmar inscrição', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Estudante matriculado com sucesso!');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await login(page, 'professora@example.com');
+  await login(page, 'professora@uea.edu.br');
   await page
     .getByLabel('Turma para gerenciar matrículas', { exact: true })
     .selectOption(String(turma.id_turma));

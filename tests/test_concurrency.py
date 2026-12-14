@@ -49,7 +49,7 @@ def test_two_edits_with_same_etag_do_not_lose_updates(postgres_only, app, teache
 def test_duplicate_registration_race_is_conflict(postgres_only, app, password):
     payload = {
         "nome_usuario": "Concorrente",
-        "email_usuario": "race@example.com",
+        "email_usuario": "race@uea.edu.br",
         "senha": password,
         "titulacao_professor": "mestre",
     }

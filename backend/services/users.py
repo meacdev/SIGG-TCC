@@ -113,6 +113,16 @@ def areas(values):
     return result
 
 
+def validate_account_email(address, external):
+    if not external and not v.institutional_email(address):
+        raise APIError(
+            422,
+            "UC_01_M05",
+            "Use um e-mail institucional da UEA.",
+            {"email_usuario": f"Use um e-mail @{v.INSTITUTIONAL_DOMAIN}."},
+        )
+
+
 def signup(data):
     name = v.name(data["nome_usuario"])
     address = v.email(data["email_usuario"], "UC_01_M03")
@@ -120,6 +130,12 @@ def signup(data):
     kind = v.choice(
         data.get("tipo_cadastro", "professor"), "tipo_cadastro", ("professor", "estudante")
     )
+    teacher_type = (
+        v.choice(data.get("tipo_professor", "interno"), "tipo_professor", ("interno", "externo"))
+        if kind == "professor"
+        else None
+    )
+    validate_account_email(address, teacher_type == "externo")
     document = v.cpf(data.get("cpf_usuario"))
     phone = v.phone(data.get("telefone_usuario"))
     if db.session.scalar(select(Usuario.id_usuario).where(Usuario.email_usuario == address)):
@@ -147,9 +163,7 @@ def signup(data):
             )
         teacher = Professor(
             id_professor=user.id_usuario,
-            tipo_professor=v.choice(
-                data.get("tipo_professor", "interno"), "tipo_professor", ("interno", "externo")
-            ),
+            tipo_professor=teacher_type,
             titulacao_professor=title(data["titulacao_professor"]),
             url_lattes_professor=v.lattes(data.get("url_lattes_professor")),
             instituicao_origem_professor=(
@@ -204,6 +218,10 @@ def update_profile(user, data):
         if not verify_password(user.hash_senha_usuario, data.get("senha_atual", "")):
             raise APIError(401, "CREDENCIAIS_INVALIDAS", "Confirme sua senha atual.")
         address = v.email(data["email_usuario"], "UC_01_M03")
+        if address != user.email_usuario:
+            validate_account_email(
+                address, user.professor and user.professor.tipo_professor == "externo"
+            )
         duplicate = db.session.scalar(
             select(Usuario.id_usuario).where(
                 Usuario.email_usuario == address, Usuario.id_usuario != user.id_usuario

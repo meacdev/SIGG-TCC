@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const password = 'Senha de teste UC01 123';
-const address = () => `uc01-${crypto.randomUUID()}@example.com`;
+const address = () => `uc01-${crypto.randomUUID()}@uea.edu.br`;
 
 async function accessFields(page: Page, email: string) {
   await page.getByLabel('Nome completo').fill('Pessoa de Teste');

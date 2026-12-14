@@ -48,6 +48,13 @@ def email(value, code="EMAIL_INVALIDO"):
         raise APIError(422, code, "Informe um endereço de e-mail válido.") from None
 
 
+INSTITUTIONAL_DOMAIN = "uea.edu.br"
+
+
+def institutional_email(address):
+    return address.endswith(f"@{INSTITUTIONAL_DOMAIN}")
+
+
 PASSWORD_RULE = (
     "A senha deve ter de 8 a 128 caracteres, com ao menos 1 letra maiúscula, "
     "1 número e 1 caractere especial."

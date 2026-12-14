@@ -5,7 +5,7 @@ test('UC13: matriz, histórico, filtro e confirmação de cobrança em todas as 
   page,
 }) => {
   await page.goto('/#/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('professora@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('professora@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.getByRole('link', { name: 'Monitorar Prazos', exact: true }).click();
@@ -78,7 +78,7 @@ const menuItems = async (page: Page) =>
 
 test('UC13: estudante não vê nem acessa o painel de monitoramento', async ({ page }) => {
   await page.goto('/#/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('estudante@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('estudante@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
@@ -101,7 +101,7 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
   page,
 }) => {
   await page.goto('/#/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('professora@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('professora@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();

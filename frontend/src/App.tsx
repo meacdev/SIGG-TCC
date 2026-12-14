@@ -127,7 +127,8 @@ function errorDetails(error: unknown): { message: string; fields: FieldErrors } 
   if (!(error instanceof ApiError))
     return { message: 'Não foi possível concluir a operação. Tente novamente.', fields: {} };
   const fields: FieldErrors = { ...error.fields };
-  if (['UC_01_M03', 'UC_01_M04'].includes(error.code)) fields.email_usuario = error.message;
+  if (['UC_01_M03', 'UC_01_M04', 'UC_01_M05'].includes(error.code))
+    fields.email_usuario = error.message;
   if (error.code === 'SENHA_INVALIDA') fields.senha = error.message;
   if (['CPF_INVALIDO', 'CPF_DUPLICADO'].includes(error.code)) fields.cpf_usuario = error.message;
   if (error.code === 'TELEFONE_INVALIDO') fields.telefone_usuario = error.message;
@@ -666,7 +667,11 @@ function AccountForm({
                 {...field('email_usuario')}
                 type="email"
                 autoComplete="email"
-                placeholder="seu.nome@exemplo.com"
+                placeholder={
+                  values.tipo_professor === 'externo'
+                    ? 'seu.nome@exemplo.com'
+                    : 'seu.nome@uea.edu.br'
+                }
                 maxLength={254}
                 required
               />

@@ -163,7 +163,7 @@ def test_other_student_cannot_send_or_download(app, client, student, defense, lo
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Outro Estudante",
-            "email_usuario": "outro@example.com",
+            "email_usuario": "outro@uea.edu.br",
             "senha": password,
             "tipo_cadastro": "estudante",
             "id_curso": 1,

@@ -46,7 +46,7 @@ def roster(app, client, teacher, student, accepted_work, password):
             "/api/v1/usuarios",
             json={
                 "nome_usuario": name,
-                "email_usuario": uuid4().hex + "@example.com",
+                "email_usuario": uuid4().hex + "@uea.edu.br",
                 "senha": password,
                 "tipo_cadastro": "estudante",
                 "id_curso": 1,
@@ -426,7 +426,7 @@ def test_batch_is_actor_bound_and_unknown_fields_are_rejected(
     wrong = client.post(
         roster["base"] + "/previa",
         headers=teacher["headers"],
-        json={"ids_matriculas": [roster["old"]], "email": "arbitrary@example.com"},
+        json={"ids_matriculas": [roster["old"]], "email": "arbitrary@uea.edu.br"},
     )
     assert wrong.status_code == 422
     assert app.outbox == []

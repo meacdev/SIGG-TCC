@@ -26,6 +26,9 @@ export const parseAreas = (value: string) => [
       .filter(Boolean),
   ),
 ];
+export const INSTITUTIONAL_DOMAIN = 'uea.edu.br';
+export const institutional = (email: string) =>
+  email.trim().toLowerCase().endsWith(`@${INSTITUTIONAL_DOMAIN}`);
 export const validEmail = (email: string) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
 
 // RF21.1.1: 8 to 128 characters with an uppercase letter, a digit and a special character.
@@ -91,6 +94,12 @@ export function validate(values: FormValues, original?: User): FieldErrors {
   if (!values.email_usuario.trim()) errors.email_usuario = 'Informe seu e-mail.';
   else if (!validEmail(values.email_usuario) || values.email_usuario.trim().length > 254)
     errors.email_usuario = 'Informe um endereço de e-mail válido.';
+  else if (
+    (!original || values.email_usuario.trim().toLowerCase() !== original.email_usuario) &&
+    !(values.tipo_cadastro === 'professor' && values.tipo_professor === 'externo') &&
+    !institutional(values.email_usuario)
+  )
+    errors.email_usuario = `Use um e-mail @${INSTITUTIONAL_DOMAIN}.`;
   if (values.cpf_usuario.trim() && !validCpf(values.cpf_usuario))
     errors.cpf_usuario = 'Informe um CPF válido.';
   if (values.telefone_usuario.trim() && !validPhone(values.telefone_usuario))

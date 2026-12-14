@@ -146,7 +146,7 @@ def test_filters_are_validated_against_scope(client, teacher, created_class, sig
     assert get(client, teacher, "?ordem=nome").status_code == 422
     # Curso e docente são filtros exclusivos da coordenação.
     assert get(client, teacher, "?id_curso=1").json["error"]["code"] == "UC_12_M02"
-    other = signup(email_usuario="outro@example.com", nome_usuario="Outro Docente")
+    other = signup(email_usuario="outro@uea.edu.br", nome_usuario="Outro Docente")
     other["headers"] = {"Authorization": f"Bearer {login(other)['access_token']}"}
     denied = get(client, other, f"?id_turma={class_id}")
     assert denied.status_code == 403
@@ -192,7 +192,7 @@ def test_failed_section_is_reported_not_shown_as_empty(
 
 @pytest.mark.parametrize("profiles", [["administrador"]])
 def test_profile_without_dashboard_is_denied(app, client, signup, login, profiles):
-    user = signup(email_usuario="secretaria@example.com")
+    user = signup(email_usuario="secretaria@uea.edu.br")
     with app.app_context():
         from backend.models import Professor
 

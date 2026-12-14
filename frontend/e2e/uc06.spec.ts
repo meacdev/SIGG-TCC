@@ -15,14 +15,14 @@ test('UC06: artigo publicado, nível herdado, edição e aceite do orientador', 
   const teacher = (
     await (
       await request.post(api + '/auth/login', {
-        data: { email_usuario: 'professora@example.com', senha: 'Senha de teste UC03 123' },
+        data: { email_usuario: 'professora@uea.edu.br', senha: 'Senha de teste UC03 123' },
       })
     ).json()
   ).data;
   const student = (
     await (
       await request.post(api + '/auth/login', {
-        data: { email_usuario: 'estudante@example.com', senha: 'Senha de teste UC03 123' },
+        data: { email_usuario: 'estudante@uea.edu.br', senha: 'Senha de teste UC03 123' },
       })
     ).json()
   ).data;
@@ -47,7 +47,7 @@ test('UC06: artigo publicado, nível herdado, edição e aceite do orientador', 
   });
   expect(added.status()).toBe(201);
   const membership = (await added.json()).data.id_matricula;
-  await login(page, 'estudante@example.com');
+  await login(page, 'estudante@uea.edu.br');
   await page
     .getByLabel('Título do trabalho', { exact: true })
     .fill('Pesquisa sobre qualidade de software');
@@ -77,14 +77,14 @@ test('UC06: artigo publicado, nível herdado, edição e aceite do orientador', 
   await expect(page.getByRole('status')).toHaveText('Trabalho registrado com sucesso!');
   await expect(page.getByText('Situação: pendente', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await login(page, 'professora@example.com');
+  await login(page, 'professora@uea.edu.br');
   await page
     .getByRole('button', { name: 'Abrir Pesquisa sobre qualidade de software', exact: true })
     .click();
   await page.getByRole('button', { name: 'Aceitar orientação', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Resposta de orientação registrada.');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await login(page, 'estudante@example.com');
+  await login(page, 'estudante@uea.edu.br');
   await expect(page.getByText(/Situação: aceito/)).toBeVisible();
   await page.getByLabel('Subtítulo (opcional)', { exact: true }).fill('Um estudo aplicado');
   await page.getByRole('button', { name: 'Salvar trabalho', exact: true }).click();

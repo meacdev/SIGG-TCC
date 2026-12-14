@@ -7,7 +7,7 @@ def test_malformed_lattes_is_validation_error(client, password, url):
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Nome",
-            "email_usuario": "edge@example.com",
+            "email_usuario": "edge@uea.edu.br",
             "senha": password,
             "titulacao_professor": "mestre",
             "url_lattes_professor": url,

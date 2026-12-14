@@ -1,3 +1,4 @@
+import { INSTITUTIONAL_DOMAIN } from './validation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
@@ -16,7 +17,6 @@ import {
   COURSE_PROFILES,
   LINK_LABELS,
   isCourseProfile,
-  INSTITUTIONAL_DOMAIN,
   KIND_LABELS,
   MANAGED_PROFILES,
   PROFILE_LABELS,

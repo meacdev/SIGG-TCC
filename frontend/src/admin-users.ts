@@ -1,5 +1,13 @@
 import type { Title } from './types';
-import { digits, formatCpf, validCpf, validEmail, validPhone } from './validation';
+import {
+  digits,
+  formatCpf,
+  institutional,
+  INSTITUTIONAL_DOMAIN,
+  validCpf,
+  validEmail,
+  validPhone,
+} from './validation';
 
 /** UC14 Manter Usuários: contrato de `/admin/usuarios` (ver docs/UC14.md). */
 export type Situation = 'ativo' | 'pendente' | 'inativo';
@@ -55,8 +63,6 @@ export interface Blocker {
   id: number;
   descricao: string;
 }
-
-export const INSTITUTIONAL_DOMAIN = 'uea.edu.br';
 
 export const SITUATION_LABELS: Record<Situation, string> = {
   ativo: 'Ativa',
@@ -149,8 +155,6 @@ export function valuesFrom(user: ManagedUser): UserValues {
 
 const external = (values: UserValues) =>
   values.tipo_cadastro === 'docente' && values.tipo_professor === 'externo';
-export const institutional = (email: string) =>
-  email.trim().toLowerCase().endsWith(`@${INSTITUTIONAL_DOMAIN}`);
 
 /** Espelha as regras do backend para avisar antes do envio; o servidor continua decidindo. */
 export function validateUser(values: UserValues, original?: ManagedUser): UserErrors {

@@ -16,7 +16,7 @@ def student(client, password, login):
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Estudante Teste",
-            "email_usuario": "estudante@example.com",
+            "email_usuario": "estudante@uea.edu.br",
             "senha": password,
             "tipo_cadastro": "estudante",
             "id_curso": 1,
@@ -99,7 +99,7 @@ def test_self_enrollment_scope_expiry_and_rotation(
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Outro estudante",
-            "email_usuario": "outro@example.com",
+            "email_usuario": "outro@uea.edu.br",
             "senha": "Senha de teste UC04 123",
             "tipo_cadastro": "estudante",
             "id_curso": 2,

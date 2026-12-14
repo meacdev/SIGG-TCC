@@ -12,14 +12,14 @@ test('UC05: ata, histórico, notificação e alerta de assiduidade', async ({ pa
   const teacher = (
     await (
       await request.post(api + '/auth/login', {
-        data: { email_usuario: 'professora@example.com', senha: 'Senha de teste UC03 123' },
+        data: { email_usuario: 'professora@uea.edu.br', senha: 'Senha de teste UC03 123' },
       })
     ).json()
   ).data;
   const student = (
     await (
       await request.post(api + '/auth/login', {
-        data: { email_usuario: 'reunioes@example.com', senha: 'Senha de teste UC03 123' },
+        data: { email_usuario: 'reunioes@uea.edu.br', senha: 'Senha de teste UC03 123' },
       })
     ).json()
   ).data;
@@ -65,7 +65,7 @@ test('UC05: ata, histórico, notificação e alerta de assiduidade', async ({ pa
     { headers: { ...headers, 'If-Match': response.headers().etag }, data: { decisao: 'aceito' } },
   );
   expect(accepted.status()).toBe(200);
-  await login(page, 'reunioes@example.com');
+  await login(page, 'reunioes@uea.edu.br');
   await page.getByLabel('Trabalho vinculado', { exact: true }).selectOption(String(work.id_etapa));
   await page.getByLabel('Data do encontro', { exact: true }).fill('31/02/2026');
   await page
@@ -95,7 +95,7 @@ test('UC05: ata, histórico, notificação e alerta de assiduidade', async ({ pa
   // No celular a navegação fica recolhida no botão de menu; volta ao desktop para seguir o fluxo.
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await login(page, 'professora@example.com');
+  await login(page, 'professora@uea.edu.br');
   await expect(
     page.getByRole('heading', { name: 'Assiduidade das minhas turmas', exact: true }),
   ).toBeVisible();

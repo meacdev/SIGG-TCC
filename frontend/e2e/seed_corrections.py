@@ -54,12 +54,12 @@ def seed(app):
     if not app.testing or app.config["SQLALCHEMY_DATABASE_URI"] != "sqlite://":
         raise RuntimeError("Only disposable test data is supported")
     teacher = db.session.scalar(
-        select(Usuario).where(Usuario.email_usuario == "professora@example.com")
+        select(Usuario).where(Usuario.email_usuario == "professora@uea.edu.br")
     )
     colleague = signup(
         {
             "nome_usuario": "Professor Avaliador",
-            "email_usuario": "avaliador@example.com",
+            "email_usuario": "avaliador@uea.edu.br",
             "senha": PASSWORD,
             "titulacao_professor": "Mestre",
         }
@@ -164,7 +164,7 @@ def seed(app):
                 )
             return banca
 
-        corrected = student("Estudante de Correções", "correcoes@example.com", "0002026011")
+        corrected = student("Estudante de Correções", "correcoes@uea.edu.br", "0002026011")
         banca = defended(
             corrected,
             teacher,
@@ -205,7 +205,7 @@ def seed(app):
             )
         )
         # Another advisee of the colleague: Professora de Teste examines it next week.
-        examined = student("Estudante Avaliado", "avaliado@example.com", "0002026012")
+        examined = student("Estudante Avaliado", "avaliado@uea.edu.br", "0002026012")
         defended(
             examined,
             colleague,

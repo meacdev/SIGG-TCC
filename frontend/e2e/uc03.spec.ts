@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 test('UC03: cadastro, duplicata, alteração, código e inativação de turma', async ({ page }) => {
   await page.goto('/#/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('professora@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('professora@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.getByRole('link', { name: 'Turmas', exact: true }).click();
