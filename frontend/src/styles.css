@@ -1,6 +1,7 @@
 :root {
   --heading-font: Georgia, 'Times New Roman', serif;
-  font-family: 'Segoe UI', Arial, sans-serif;
+  --body-font: 'Segoe UI', Arial, sans-serif;
+  font-family: var(--body-font);
   color: #20392f;
   background: #fbfcfa;
   font-synthesis: none;

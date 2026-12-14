@@ -358,7 +358,7 @@ export function DefenseManagement({
             ))}
           </select>
         </label>
-        <div className="academic-actions defense-mode-actions" aria-label="Área de organização">
+        <div className="academic-actions" aria-label="Área de organização">
           <button
             className="secondary"
             type="button"
@@ -385,7 +385,7 @@ export function DefenseManagement({
       {mode === 'rubricas' && <OfficialRubric onSessionEnded={onSessionEnded} />}
       {classId && !loading && mode === 'bancas' && (
         <>
-          <section className="academic-box">
+          <section className="academic-box defense-mode-content">
             <h2>Bancas agendadas da turma</h2>
             {!schedule.bancas.length && <p>Nenhuma banca agendada nesta turma.</p>}
             <ul className="defense-records">
@@ -405,7 +405,7 @@ export function DefenseManagement({
               ))}
             </ul>
           </section>
-          <form className="academic-box" onSubmit={(e) => void save(e)}>
+          <form className="academic-box defense-mode-content" onSubmit={(e) => void save(e)}>
             <h2>{bookingId ? 'Editar agendamento' : 'Novo agendamento'}</h2>
             <fieldset disabled={busy}>
               <label className="field" htmlFor="booking-work">

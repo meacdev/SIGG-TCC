@@ -252,10 +252,13 @@
   background: #f1f5ee;
   border-radius: 6px;
 }
-.defense-mode-actions .secondary {
+.defense-management :is(.official-rubric, .defense-mode-content) {
   font-family: var(--heading-font);
 }
-.defense-mode-actions button[aria-pressed='true'] {
+.defense-mode-content :is(button, input, select, textarea) {
+  font-family: var(--body-font);
+}
+.defense-management button[aria-pressed='true'] {
   border-color: #315d42;
   background: #e7f1e5;
   font-weight: 700;
