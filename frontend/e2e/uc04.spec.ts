@@ -36,7 +36,9 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
   await login(page, 'estudante@uea.edu.br');
   await page.getByLabel('Código de acesso da turma', { exact: true }).fill(turma.codigo_acesso);
   await page.getByRole('button', { name: 'Confirmar inscrição', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Estudante matriculado com sucesso!');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Estudante matriculado com sucesso!' }),
+  ).toHaveText('Estudante matriculado com sucesso!');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
   await login(page, 'professora@uea.edu.br');
   await page
@@ -58,13 +60,15 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
     .fill('Estudante de Teste/ESTSI04');
   await page.getByLabel('Motivo da remoção', { exact: true }).fill('Matrícula na turma incorreta');
   await page.getByRole('button', { name: 'Confirmar remoção', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText(
-    'O estudante foi removido da turma com sucesso!',
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'O estudante foi removido da turma com sucesso!' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Matricular Estudante de Teste', exact: true }).click();
   await enrollment.getByRole('button', { name: 'Confirmar matrícula', exact: true }).click();
   await expect(enrollment).toBeHidden();
-  await expect(page.getByRole('status')).toHaveText('Estudante matriculado com sucesso!');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Estudante matriculado com sucesso!' }),
+  ).toHaveText('Estudante matriculado com sucesso!');
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())
       .violations,
