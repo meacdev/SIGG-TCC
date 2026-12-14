@@ -1241,7 +1241,7 @@ export function Dashboard({
           </section>
           {sections.length > 1 && (
             <div className="dash-tabs" role="tablist" aria-label="Seções do dashboard">
-              {sections.map((name) => (
+              {sections.map((name, index) => (
                 <button
                   key={name}
                   type="button"
@@ -1249,6 +1249,21 @@ export function Dashboard({
                   id={`dash-tab-${name}`}
                   aria-selected={current === name}
                   aria-controls="dash-panel"
+                  tabIndex={current === name ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const targets: Record<string, number> = {
+                      ArrowLeft: (index + sections.length - 1) % sections.length,
+                      ArrowRight: (index + 1) % sections.length,
+                      Home: 0,
+                      End: sections.length - 1,
+                    };
+                    const target = targets[event.key];
+                    if (target === undefined) return;
+                    event.preventDefault();
+                    const next = sections[target];
+                    choose(next);
+                    document.getElementById(`dash-tab-${next}`)?.focus();
+                  }}
                   className={current === name ? 'active' : ''}
                   onClick={() => choose(name)}
                 >

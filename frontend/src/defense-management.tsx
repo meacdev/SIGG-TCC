@@ -418,7 +418,9 @@ export function DefenseManagement({
                       })
                     }
                   >
-                    <option value="">Selecione um trabalho</option>
+                    <option value="" disabled>
+                      Selecione um trabalho
+                    </option>
                     {schedule.trabalhos.map((work) => (
                       <option key={work.id} value={work.id}>
                         {work.titulo}
@@ -522,7 +524,9 @@ export function DefenseManagement({
                     value={pick}
                     onChange={(e) => setPick(e.target.value)}
                   >
-                    <option value="">Selecione uma pessoa</option>
+                    <option value="" disabled>
+                      Selecione uma pessoa
+                    </option>
                     {people
                       .filter(
                         (p) =>
@@ -633,7 +637,9 @@ export function DefenseManagement({
                   <label className="field">
                     Titulação
                     <select name="titulacao" required defaultValue="">
-                      <option value="">Selecione</option>
+                      <option value="" disabled>
+                        Selecione
+                      </option>
                       <option>Especialista</option>
                       <option>Mestre</option>
                       <option>Doutor</option>

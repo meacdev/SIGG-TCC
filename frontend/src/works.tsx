@@ -276,7 +276,9 @@ export function Works({ onSessionEnded }: SessionProps) {
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           disabled={busy}
         >
-          <option value="">{role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}</option>
+          <option value="" disabled={role === 'orientador'}>
+            {role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}
+          </option>
           {teachers.map((t) => (
             <option key={t.id_professor} value={t.id_professor}>
               {t.nome}
@@ -329,14 +331,15 @@ export function Works({ onSessionEnded }: SessionProps) {
             </AcademicField>
             <AcademicField name="id_matricula" label="Turma vinculada" error={errors.id_matricula}>
               <select
-                id="id_matricula"
-                aria-invalid={!!errors.id_matricula}
+                {...fieldProps('id_matricula', errors)}
                 value={values.id_matricula}
                 onChange={(e) => setValues({ ...values, id_matricula: e.target.value })}
                 disabled={busy}
                 required
               >
-                <option value="">Selecione sua matrícula ativa</option>
+                <option value="" disabled>
+                  Selecione sua matrícula ativa
+                </option>
                 {enrollments.map((m) => (
                   <option key={m.id_matricula} value={m.id_matricula}>
                     {m.codigo_turma} · {m.periodo_letivo}
@@ -371,14 +374,15 @@ export function Works({ onSessionEnded }: SessionProps) {
             {values.modalidade === 'artigo' && (
               <AcademicField name="tipo_artigo" label="Tipo de artigo" error={errors.tipo_artigo}>
                 <select
-                  id="tipo_artigo"
-                  aria-invalid={!!errors.tipo_artigo}
+                  {...fieldProps('tipo_artigo', errors)}
                   value={values.tipo_artigo}
                   onChange={(e) => setValues({ ...values, tipo_artigo: e.target.value })}
                   disabled={busy}
                   required
                 >
-                  <option value="">Selecione</option>
+                  <option value="" disabled>
+                    Selecione
+                  </option>
                   <option value="publicado">Publicado</option>
                   <option value="a_submeter">A Submeter</option>
                 </select>

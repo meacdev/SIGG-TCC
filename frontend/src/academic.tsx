@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes, type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { api, ApiError } from './api';
 
 export type SessionProps = { onSessionEnded: (message: string) => void };
@@ -47,10 +47,7 @@ export function AcademicField({
     </div>
   );
 }
-export const fieldProps = (
-  id: string,
-  errors: Record<string, string>,
-): InputHTMLAttributes<HTMLInputElement> => ({
+export const fieldProps = (id: string, errors: Record<string, string>) => ({
   id,
   'aria-invalid': !!errors[id],
   'aria-describedby': errors[id] ? `${id}-error` : undefined,

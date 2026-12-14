@@ -608,7 +608,9 @@ function UserForm({
               'titulacao_professor',
               'Titulação',
               <select {...input('titulacao_professor')} required>
-                <option value="">Selecione</option>
+                <option value="" disabled>
+                  Selecione
+                </option>
                 <option value="Especialista">Especialista</option>
                 <option value="Mestre">Mestre</option>
                 <option value="Doutor">Doutor</option>
@@ -980,7 +982,9 @@ function Profiles({
                   onChange={(event) => setValues({ ...values, id_curso: event.target.value })}
                   disabled={busy}
                 >
-                  <option value="">Selecione</option>
+                  <option value="" disabled>
+                    Selecione
+                  </option>
                   {courses.map((course) => (
                     <option key={course.id_curso} value={course.id_curso}>
                       {course.nome_curso}

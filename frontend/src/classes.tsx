@@ -271,14 +271,15 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
           </AcademicField>
           <AcademicField name="nivel_turma" label="Disciplina" error={errors.nivel_turma}>
             <select
-              id="nivel_turma"
-              aria-invalid={!!errors.nivel_turma}
+              {...fieldProps('nivel_turma', errors)}
               value={values.nivel_turma}
               onChange={(e) => setValues({ ...values, nivel_turma: e.target.value })}
               disabled={busy}
               required
             >
-              <option value="">Selecione</option>
+              <option value="" disabled>
+                Selecione
+              </option>
               <option value="1">TCC 1</option>
               <option value="2">TCC 2</option>
             </select>
@@ -296,8 +297,7 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
           </AcademicField>
           <AcademicField name="id_curso" label="Curso da turma" error={errors.id_curso}>
             <select
-              id="id_curso"
-              aria-invalid={!!errors.id_curso}
+              {...fieldProps('id_curso', errors)}
               value={values.id_curso}
               onChange={(e) => {
                 setValues({ ...values, id_curso: e.target.value, id_professor_responsavel: '' });
@@ -306,7 +306,9 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
               disabled={busy || !courses.length}
               required
             >
-              <option value="">Selecione</option>
+              <option value="" disabled>
+                Selecione
+              </option>
               {courses.map((c) => (
                 <option key={c.id_curso} value={c.id_curso}>
                   {c.nome_curso}
@@ -320,8 +322,7 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
             error={errors.id_professor_responsavel}
           >
             <select
-              id="id_professor_responsavel"
-              aria-invalid={!!errors.id_professor_responsavel}
+              {...fieldProps('id_professor_responsavel', errors)}
               value={values.id_professor_responsavel}
               onChange={(e) => setValues({ ...values, id_professor_responsavel: e.target.value })}
               disabled={busy || !teachers.length}
