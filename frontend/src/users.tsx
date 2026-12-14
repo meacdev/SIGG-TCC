@@ -1,4 +1,4 @@
-import { INSTITUTIONAL_DOMAIN } from './validation';
+import { contactInput, INSTITUTIONAL_DOMAIN } from './validation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
@@ -440,7 +440,7 @@ function UserForm({
     !!original && values.email_usuario.trim().toLowerCase() !== original.email_usuario;
 
   function update(name: keyof UserValues, value: string) {
-    setValues((previous) => ({ ...previous, [name]: value }));
+    setValues((previous) => ({ ...previous, [name]: contactInput(name, value) }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   }
   const input = (name: keyof UserValues) => ({

@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from './api';
 import { Field, Icon, Notice, Password, inputA11y, type IconName } from './components';
 import type { Course, FieldErrors, FormValues, User } from './types';
-import { PASSWORD_RULE, emptyForm, fromUser, payload, validEmail, validate } from './validation';
+import {
+  contactInput,
+  PASSWORD_RULE,
+  emptyForm,
+  fromUser,
+  payload,
+  validEmail,
+  validate,
+} from './validation';
 import { RecoveryForm } from './RecoveryForm';
 import { Classes } from './classes';
 import { Enrollments } from './enrollments';
@@ -470,7 +478,7 @@ function AccountForm({
   }, [student, original, courseAttempt]);
 
   function update(name: keyof FormValues, value: string) {
-    setValues((previous) => ({ ...previous, [name]: value }));
+    setValues((previous) => ({ ...previous, [name]: contactInput(name, value) }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   }
   const field = (name: keyof FormValues, hint = false) => ({
@@ -499,7 +507,7 @@ function AccountForm({
       setMessage(
         Object.values(issues).includes('Informe um endereço de e-mail válido.')
           ? 'Informe um endereço de e-mail válido.'
-          : 'Preencha todos os campos obrigatórios.',
+          : 'Confira os campos destacados.',
       );
       document.getElementById(Object.keys(issues)[0])?.focus();
       return;

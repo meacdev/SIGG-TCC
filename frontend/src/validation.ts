@@ -43,10 +43,22 @@ export const validPassword = (value: string) =>
 
 export const digits = (value: string) => value.replace(/\D/g, '');
 
+export function contactInput(field: string, value: string) {
+  if (field === 'cpf_usuario') {
+    const cpf = digits(value).slice(0, 11);
+    const base = [cpf.slice(0, 3), cpf.slice(3, 6), cpf.slice(6, 9)].filter(Boolean).join('.');
+    return cpf.length > 9 ? `${base}-${cpf.slice(9)}` : base;
+  }
+  if (field === 'telefone_usuario')
+    return value.replace(/[^0-9+ ().-]/g, '').replace(/(?!^)\+/g, '');
+  return value;
+}
+
 // RF20.1 / ck_usuario_cpf: 11 digits with valid check digits.
 export function validCpf(value: string) {
-  if (!/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(value.trim())) return false;
+  if (!/^[0-9.\s-]+$/.test(value)) return false;
   const cpf = digits(value);
+  if (cpf.length !== 11) return false;
   if (new Set(cpf).size === 1) return false;
   return [9, 10].every((size) => {
     const total = [...cpf.slice(0, size)].reduce(
