@@ -67,8 +67,8 @@ def roster(app, client, teacher, student, accepted_work, password):
             db.session.commit()
         return identifier
 
-    late = add("Sem reunião há 40 dias", 40)
-    boundary = add("Limite de 30 dias", 30)
+    late = add("Sem reunião há quarenta dias", 40)
+    boundary = add("Limite de trinta dias", 30)
     recent = add("Matrícula recente", 2)
     app.outbox.clear()
     return {

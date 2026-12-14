@@ -78,6 +78,7 @@ export function Works({ onSessionEnded }: SessionProps) {
     [enrollments, setEnrollments] = useState<Enrollment[]>([]),
     [teachers, setTeachers] = useState<Teacher[]>([]),
     [values, setValues] = useState(empty);
+  const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [errors, setErrors] = useState<Record<string, string>>({}),
@@ -91,6 +92,7 @@ export function Works({ onSessionEnded }: SessionProps) {
     if (e instanceof ApiError) setErrors(e.fields);
   }
   function apply(item: Work | null, version: string) {
+    setDirty(false);
     setWork(item);
     setEtag(version);
     if (item)
@@ -243,6 +245,11 @@ export function Works({ onSessionEnded }: SessionProps) {
       setBusy(false);
     }
   }
+  function reload() {
+    if (dirty && !window.confirm('Descartar as alterações do trabalho e recarregar?')) return;
+    setMessage('');
+    setAttempt((previous) => previous + 1);
+  }
   const membership = enrollments.find((m) => String(m.id_matricula) === values.id_matricula);
   function input(key: keyof typeof empty, label: string, maxLength = 500, type = 'text') {
     return (
@@ -300,13 +307,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       </div>
       {message && (
         <Notice message={message}>
-          <button
-            className="text-button"
-            onClick={() => {
-              setMessage('');
-              setAttempt(attempt + 1);
-            }}
-          >
+          <button className="text-button" onClick={reload}>
             Recarregar dados
           </button>
         </Notice>
@@ -314,7 +315,13 @@ export function Works({ onSessionEnded }: SessionProps) {
       {success && <Notice success message={success} />}
       {own === null && <p aria-live="polite">Carregando trabalhos…</p>}
       {own && (
-        <form className="academic-box" aria-label="Dados do trabalho" onSubmit={save} noValidate>
+        <form
+          className="academic-box"
+          aria-label="Dados do trabalho"
+          onSubmit={save}
+          onChange={() => setDirty(true)}
+          noValidate
+        >
           <h2>Dados do TCC</h2>
           <div className="academic-grid">
             {input('titulo', 'Título do trabalho')}
@@ -416,12 +423,7 @@ export function Works({ onSessionEnded }: SessionProps) {
             <button className="primary" disabled={busy}>
               {busy ? 'Salvando…' : 'Salvar trabalho'}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setAttempt(attempt + 1)}
-              disabled={busy}
-            >
+            <button type="button" className="secondary" onClick={reload} disabled={busy}>
               Recarregar trabalho e vínculos
             </button>
           </div>

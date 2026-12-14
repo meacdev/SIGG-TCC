@@ -220,7 +220,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
         </Notice>
       )}
       {creating && (
-        <ConfirmDialog title="Pré-cadastro de usuário" onClose={() => {}}>
+        <ConfirmDialog title="Pré-cadastro de usuário" onClose={() => !busy && close()}>
           <UserForm
             courses={courses}
             busy={busy}
@@ -701,7 +701,7 @@ function UserDetail({
         </button>
       </div>
       {editing && (
-        <ConfirmDialog title="Editar dados cadastrais" onClose={() => {}}>
+        <ConfirmDialog title="Editar dados cadastrais" onClose={() => !busy && setEditing(false)}>
           <UserForm
             original={user}
             courses={courses}
