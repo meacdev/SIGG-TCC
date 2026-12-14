@@ -8,14 +8,14 @@ export function sessionError(error: unknown, end: SessionProps['onSessionEnded']
   if (error instanceof ApiError && error.status === 401)
     end('Sua sessão expirou. Entre novamente.');
 }
-export async function catalog<T>(path: string) {
+export async function catalog<T>(path: string, signal?: AbortSignal) {
   const items: T[] = [];
   let page = 1,
     pages = 1;
   do {
     const response = await api.request<T[]>(
       `${path}${path.includes('?') ? '&' : '?'}page=${page}&per_page=100`,
-      {},
+      { signal },
       true,
     );
     items.push(...response.body.data);
