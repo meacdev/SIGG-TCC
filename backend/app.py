@@ -74,8 +74,10 @@ def create_app(test_config=None):
         defenses,
         documents,
         enrollments,
+        final_deposits,
         meetings,
         monitoring,
+        reports,
         users,
         works,
     )
@@ -94,6 +96,8 @@ def create_app(test_config=None):
         defenses.bp,
         documents.bp,
         corrections.bp,
+        final_deposits.bp,
+        reports.bp,
         dashboard.bp,
     ):
         app.register_blueprint(blueprint)
@@ -153,6 +157,10 @@ def create_app(test_config=None):
         # Migration 012: UC14 per-course teaching role.
         db.session.execute(
             text("SELECT professor_disciplina_professor_curso FROM professor_curso LIMIT 0")
+        )
+        # Migration 015: final deposit and catalog card request.
+        db.session.execute(
+            text("SELECT id_etapa_trabalho FROM solicitacao_ficha_catalografica LIMIT 0")
         )
         return jsonify(status="ok")
 

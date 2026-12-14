@@ -465,8 +465,8 @@ def student_section():
                     "estudante",
                     "aviso",
                     "Convite de orientação recusado",
-                    "Escolha outro orientador para o trabalho.",
-                    shortcut("trabalhos", "Escolher orientador"),
+                    "Peça ao professor da disciplina para indicar outro orientador.",
+                    shortcut("trabalhos", "Ver trabalho"),
                 )
             )
     if current_activity and current_activity["inativo"]:

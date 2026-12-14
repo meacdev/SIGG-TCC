@@ -80,6 +80,7 @@ def deliver(ids=None):
                 "confirmacao_matricula",
                 "remocao_matricula",
                 "convite_orientacao",
+                "orientacao_encerrada",
                 "ata_reuniao",
                 "cobranca_inatividade",
                 "convite_banca",
@@ -87,6 +88,8 @@ def deliver(ids=None):
                 "lembrete_banca",
                 "correcao_enviada",
                 "parecer_correcao",
+                "entrega_final_enviada",
+                "parecer_entrega_final",
             ]
         ),
         eligible,
