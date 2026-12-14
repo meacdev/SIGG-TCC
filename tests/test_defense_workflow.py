@@ -129,9 +129,13 @@ def test_defense_from_rubric_to_issued_documents(
     with app.app_context():
         members = {m.id_docente: m.id_membro_banca for m in db.session.scalars(select(Membro))}
     new_start = start + timedelta(days=2)
+    schedule_url = f"{prefix}/bancas/{identifier}"
+    version = client.get(schedule_url, headers=auth).headers["ETag"]
+    assert version == booked.headers["ETag"]
+    assert client.patch(schedule_url, headers=auth, json=booking).status_code == 428
     amended = client.patch(
-        f"{prefix}/bancas/{identifier}",
-        headers=auth,
+        schedule_url,
+        headers={**auth, "If-Match": version},
         json={
             **booking,
             "suplentes": [external_id],
@@ -140,6 +144,11 @@ def test_defense_from_rubric_to_issued_documents(
         },
     )
     assert amended.status_code == 200, amended.json
+    assert amended.headers["ETag"] != version
+    assert (
+        client.patch(schedule_url, headers={**auth, "If-Match": version}, json=booking).status_code
+        == 412
+    )
     opened_booking = client.get(f"{prefix}/bancas/{identifier}", headers=auth)
     assert opened_booking.json == {"data": amended.json["data"]}
     assert client.get(f"{endpoint}/manuscrito", headers=accounts[2]).status_code == 403

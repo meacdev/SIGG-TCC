@@ -62,6 +62,8 @@ export function DefenseManagement({
   const [search, setSearch] = useState('');
   const [pick, setPick] = useState('');
   const [bookingId, setBookingId] = useState<number>();
+  const [bookingVersion, setBookingVersion] = useState<string | null>(null);
+  const [bookingConflict, setBookingConflict] = useState(false);
   const [booking, setBooking] = useState(blankBooking);
   const [mode, setMode] = useState<'rubricas' | 'bancas'>('rubricas');
   const [busy, setBusy] = useState(false);
@@ -209,7 +211,9 @@ export function DefenseManagement({
     setError('');
     setMessage('');
     try {
-      const { body } = await api.request<Booking>(prefix + '/bancas/' + id, {}, true);
+      const { body, etag } = await api.request<Booking>(`${prefix}/bancas/${id}`, {}, true);
+      setBookingVersion(etag);
+      setBookingConflict(false);
       editBooking(body.data);
     } catch (cause) {
       handleError(cause);
@@ -246,6 +250,11 @@ export function DefenseManagement({
       return;
     }
     const id = bookingId;
+    if (id && !bookingVersion) {
+      setBookingConflict(true);
+      setError('Não foi possível consultar a versão do agendamento.');
+      return;
+    }
     const data = {
       ...booking,
       etapa: Number(booking.etapa),
@@ -258,6 +267,7 @@ export function DefenseManagement({
         `${prefix}/bancas${id ? `/${id}` : ''}`,
         {
           method: id ? 'PATCH' : 'POST',
+          headers: id && bookingVersion ? { 'If-Match': bookingVersion } : {},
           body: JSON.stringify(data),
         },
         true,
@@ -267,6 +277,7 @@ export function DefenseManagement({
       setMessage(body.message || 'Banca salva.');
       await load();
     } catch (cause) {
+      if (cause instanceof ApiError && [412, 428].includes(cause.status)) setBookingConflict(true);
       handleError(cause);
     } finally {
       setBusy(false);
@@ -333,6 +344,7 @@ export function DefenseManagement({
               setClassId(e.target.value);
               setSchedule({ trabalhos: [], bancas: [] });
               setBookingId(undefined);
+              setBookingConflict(false);
               setBooking(blankBooking());
               setMessage('');
               setError('');
@@ -568,7 +580,22 @@ export function DefenseManagement({
                 <p className="academic-hint" aria-live="polite">
                   {availability}
                 </p>
-                <button className="primary" type="submit" disabled={!currentWork?.manuscrito}>
+                {bookingId && bookingConflict && (
+                  <Notice message="Revise o agendamento atual antes de salvar. O formulário ainda contém suas alterações.">
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => openBooking(bookingId)}
+                    >
+                      Carregar versão atual e descartar alterações locais
+                    </button>
+                  </Notice>
+                )}
+                <button
+                  className="primary"
+                  type="submit"
+                  disabled={!currentWork?.manuscrito || bookingConflict}
+                >
                   {bookingId ? 'Salvar alterações e enviar convites' : 'Salvar e enviar convites'}
                 </button>
                 {bookingId && (
@@ -576,6 +603,7 @@ export function DefenseManagement({
                     type="button"
                     onClick={() => {
                       setBookingId(undefined);
+                      setBookingConflict(false);
                       setBooking(blankBooking());
                     }}
                   >

@@ -23,7 +23,7 @@ from backend.defense_models import (
 )
 from backend.errors import APIError
 from backend.models import Professor, Usuario
-from backend.serialization import iso
+from backend.serialization import check_version, iso
 from backend.services import academic_mail, classes, defense_agenda, invites, users
 
 
@@ -305,6 +305,8 @@ def schedule(class_id, data, identifier=None):
         raise APIError(404, "BANCA_AUSENTE", "A banca não pertence a este trabalho.")
     if item and (item.snapshot_avaliacao_banca is not None or item.situacao_banca != "agendada"):
         raise APIError(409, "BANCA_BLOQUEADA", "A banca possui avaliações ou não está agendada.")
+    if item:
+        check_version(item)
     conflicts = overlapping_members(start, end, ids, identifier)
     # Provision before the banca is added, so autoflush never sees a banca without rubric.
     rubric = official_rubric(class_id)
@@ -369,7 +371,7 @@ def schedule(class_id, data, identifier=None):
     academic_mail.deliver(notification_ids)
     db.session.expire_all()
     agenda_sent = all(n.situacao_notificacao == "enviada" for n in messages)
-    return schedule_json(item), agenda_sent, activations_sent
+    return item, agenda_sent, activations_sent
 
 
 def update_members(item, roles, end):

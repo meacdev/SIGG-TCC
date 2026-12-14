@@ -143,8 +143,14 @@ def extend(paths, schemas, operation, obj, string, identifier):
         tag,
         "Agendamento",
         "BancaEntrada",
-        params=item,
+        params=[*item, {"name": "If-Match", "in": "header", "required": True, "schema": string()}],
     )
+    for path, method, status in (
+        (prefix + "/bancas", "post", "201"),
+        (prefix + "/bancas/{identifier}", "get", "200"),
+        (prefix + "/bancas/{identifier}", "patch", "200"),
+    ):
+        paths[path][method]["responses"][status]["headers"] = {"ETag": {"schema": string()}}
     schemas["AvaliadorGestao"] = obj(
         {
             "id": identifier,
