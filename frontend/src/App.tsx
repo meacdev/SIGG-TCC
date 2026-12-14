@@ -22,6 +22,8 @@ import { Defenses } from './defenses';
 import { StudentDocuments, VerifyDocument } from './documents';
 import { CorrectionReview } from './corrections';
 import { Dashboard } from './dashboard';
+import { FinalDeliveries } from './final-deposit';
+import { Reports } from './reports';
 import { canAccess, landingPage, type AcademicPage } from './navigation';
 import { Users } from './users';
 import { AcceptInvite, ConfirmEmail } from './invites';
@@ -42,6 +44,8 @@ type Page =
   | 'manuscrito-banca'
   | 'bancas'
   | 'correcoes'
+  | 'entregas-finais'
+  | 'relatorios'
   | 'documentos'
   | 'verificar-documento'
   | 'usuarios'
@@ -63,6 +67,8 @@ const currentPage = (): Page => {
     'manuscrito-banca',
     'bancas',
     'correcoes',
+    'entregas-finais',
+    'relatorios',
     'documentos',
     'verificar-documento',
     'usuarios',
@@ -91,6 +97,8 @@ const TITLES: Record<Page, string> = {
   'manuscrito-banca': 'Manuscrito da defesa',
   bancas: 'Minhas bancas',
   correcoes: 'Validar correções',
+  'entregas-finais': 'Entregas finais',
+  relatorios: 'Relatórios',
   documentos: 'Atas e correções',
   'verificar-documento': 'Verificar documento',
   usuarios: 'Usuários',
@@ -121,6 +129,8 @@ const ACADEMIC_LINKS: NavLink<AcademicPage>[] = [
   { page: 'organizar-defesas', label: 'Organizar defesas', icon: 'cal' },
   { page: 'bancas', label: 'Minhas bancas', icon: 'users' },
   { page: 'correcoes', label: 'Validar correções', icon: 'check' },
+  { page: 'entregas-finais', label: 'Entregas finais', icon: 'shield' },
+  { page: 'relatorios', label: 'Relatórios', icon: 'file' },
   { page: 'documentos', label: 'Atas e correções', icon: 'file' },
   { page: 'usuarios', label: 'Usuários', icon: 'shield' },
 ];
@@ -389,6 +399,10 @@ export function App() {
           {view === 'correcoes' && api.hasSession() && (
             <CorrectionReview onSessionEnded={sessionEnded} />
           )}
+          {view === 'entregas-finais' && api.hasSession() && (
+            <FinalDeliveries onSessionEnded={sessionEnded} />
+          )}
+          {view === 'relatorios' && api.hasSession() && <Reports onSessionEnded={sessionEnded} />}
           {view === 'documentos' && api.hasSession() && (
             <StudentDocuments onSessionEnded={sessionEnded} />
           )}

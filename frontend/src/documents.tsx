@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
 import { StudentCorrections } from './corrections';
+import { StudentFinalDeposit } from './final-deposit';
 import { failure, gradeText, type Defense } from './defenses';
 import { decimal } from './official-rubric';
 
@@ -415,8 +416,8 @@ export function StudentDocuments({
         <span className="eyebrow">DOCUMENTOS ACADÊMICOS</span>
         <h2>Atas e correções</h2>
         <p>
-          Envie as correções solicitadas pela banca e acompanhe a liberação da ata assinada do seu
-          trabalho.
+          Envie as correções solicitadas pela banca, acompanhe a liberação da ata assinada e faça a
+          entrega definitiva do TCC 2.
         </p>
       </div>
       <StudentCorrections onSessionEnded={onSessionEnded} />
@@ -452,6 +453,7 @@ export function StudentDocuments({
           </button>
         </article>
       ))}
+      <StudentFinalDeposit onSessionEnded={onSessionEnded} />
     </section>
   );
 }

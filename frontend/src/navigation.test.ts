@@ -13,6 +13,8 @@ const MENU: AcademicPage[] = [
   'organizar-defesas',
   'bancas',
   'correcoes',
+  'entregas-finais',
+  'relatorios',
   'documentos',
   'usuarios',
 ];
@@ -66,6 +68,8 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
       'organizar-defesas',
       'bancas',
       'correcoes',
+      'entregas-finais',
+      'relatorios',
     ]);
   });
 

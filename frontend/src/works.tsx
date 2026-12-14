@@ -4,6 +4,8 @@ import type { Course } from './types';
 import type { Enrollment } from './enrollments';
 import { Notice } from './components';
 import { ManuscriptUpload } from './defense-management';
+import { canAccess, hashParam } from './navigation';
+import { ClassOrientations, ClosedLinks, ClosedOrientation, type ClosedLink } from './orientations';
 import {
   AcademicField,
   catalog,
@@ -79,6 +81,10 @@ export function Works({ onSessionEnded }: SessionProps) {
     [teachers, setTeachers] = useState<Teacher[]>([]),
     [values, setValues] = useState(empty);
   const [dirty, setDirty] = useState(false);
+  const [staff, setStaff] = useState(false),
+    [closedLinks, setClosedLinks] = useState<ClosedLink[]>([]),
+    [closed, setClosed] = useState<ClosedLink | null>(null),
+    [requested, setRequested] = useState(() => hashParam('trabalho'));
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [errors, setErrors] = useState<Record<string, string>>({}),
@@ -137,10 +143,20 @@ export function Works({ onSessionEnded }: SessionProps) {
         setValues({ ...empty, id_curso: String(profile.estudante.id_curso) });
         apply(current.body.data, current.etag || '');
       } else {
-        const r = await api.request<Work[]>(`/orientacoes?page=${page}&per_page=20`, {}, true);
+        setStaff(canAccess('turmas', profile));
+        const [r, ended] = await Promise.all([
+          api.request<Work[]>(`/orientacoes?page=${page}&per_page=20`, {}, true),
+          api.request<ClosedLink[]>('/orientacoes/encerradas', {}, true),
+        ]);
         if (active) {
           setList(r.body.data);
           setPages(r.body.meta?.pages || 1);
+          setClosedLinks(ended.body.data);
+          // O link do convite abre o trabalho ou, depois da troca, o aviso de encerramento.
+          if (requested) {
+            setRequested(null);
+            await open(Number(requested));
+          }
         }
       }
     })()
@@ -211,6 +227,24 @@ export function Works({ onSessionEnded }: SessionProps) {
       setBusy(false);
     }
   }
+  /** RF05: quem foi substituído vê a tela de aviso, inclusive se o convite já estava aberto. */
+  async function teacherError(e: unknown, workId: number) {
+    if (!(e instanceof ApiError) || e.code !== 'ORIENTACAO_ENCERRADA') {
+      error(e);
+      return;
+    }
+    try {
+      const ended = await api.request<ClosedLink[]>('/orientacoes/encerradas', {}, true);
+      const link = ended.body.data.find((item) => item.id_trabalho_tcc === workId);
+      setClosedLinks(ended.body.data);
+      if (link) {
+        setWork(null);
+        setClosed(link);
+      } else error(e);
+    } catch (failed) {
+      error(failed);
+    }
+  }
   async function open(id: number) {
     setMessage('');
     setSuccess('');
@@ -219,7 +253,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       const r = await api.request<Work>(`/orientacoes/${id}`, {}, true);
       apply(r.body.data, r.etag || '');
     } catch (e) {
-      error(e);
+      await teacherError(e, id);
     } finally {
       setBusy(false);
     }
@@ -240,7 +274,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       apply(r.body.data, r.etag || '');
       setSuccess('Resposta de orientação registrada.');
     } catch (e) {
-      error(e);
+      await teacherError(e, work?.id_trabalho_tcc ?? 0);
     } finally {
       setBusy(false);
     }
@@ -430,7 +464,16 @@ export function Works({ onSessionEnded }: SessionProps) {
         </form>
       )}
       {own && work?.id_etapa && <ManuscriptUpload key={work.id_etapa} stage={work.id_etapa} />}
-      {own === false && !work && (
+      {closed && (
+        <ClosedOrientation
+          link={closed}
+          onBack={() => {
+            setClosed(null);
+            setAttempt(attempt + 1);
+          }}
+        />
+      )}
+      {own === false && !work && !closed && (
         <>
           <div className="academic-list">
             {list.map((w) => (
@@ -445,6 +488,8 @@ export function Works({ onSessionEnded }: SessionProps) {
           </div>
           {!list.length && !busy && <p className="academic-empty">Nenhum trabalho vinculado.</p>}
           <Pager page={page} pages={pages} onChange={setPage} />
+          <ClosedLinks links={closedLinks} onOpen={setClosed} />
+          {staff && <ClassOrientations onSessionEnded={onSessionEnded} />}
         </>
       )}
       {work && (

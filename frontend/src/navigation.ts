@@ -17,6 +17,8 @@ export type AcademicPage =
   | 'organizar-defesas'
   | 'bancas'
   | 'correcoes'
+  | 'entregas-finais'
+  | 'relatorios'
   | 'documentos'
   | 'manuscrito-banca'
   | 'usuarios';
@@ -49,6 +51,9 @@ const RULES: Record<AcademicPage, (user: Access) => boolean> = {
   bancas: isTeacher,
   // UC11: o backend confere se o docente é o orientador responsável de cada trabalho.
   correcoes: isTeacher,
+  // RF15 e RF18: conferência da entrega definitiva e relatórios da disciplina.
+  'entregas-finais': isCourseStaff,
+  relatorios: isCourseStaff,
   documentos: isStudent,
   // Aberto pelo link do e-mail da banca; o backend confere estudante, membro ou equipe.
   'manuscrito-banca': () => true,
