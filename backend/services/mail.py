@@ -25,7 +25,7 @@ def send_reset_email(address, code):
 
 def send_invite_email(address, link, days):
     content = (
-        "Você foi pré-cadastrado no SIGG-TCC pela secretaria.\n"
+        "Você recebeu um convite de acesso ao SIGG-TCC.\n"
         f"Defina sua senha neste link de uso único, válido por {days} dias:\n{link}\n"
         "Se você não esperava este convite, ignore esta mensagem."
     )
@@ -50,6 +50,7 @@ def send_email(address, subject, content):
     message["From"], message["To"] = config["SMTP_FROM"], address
     message["Subject"] = subject
     message.set_content(content)
+    require_mail()
     client = smtplib.SMTP_SSL if config["SMTP_SSL"] else smtplib.SMTP
     try:
         kwargs = {"timeout": 10}

@@ -169,7 +169,7 @@ def availability(class_id):
 def save_schedule(class_id, identifier=None):
     payload = v.body(SCHEDULE_FIELDS, SCHEDULE_FIELDS - {"local", "url"})
     try:
-        data, sent = management.schedule(class_id, payload, identifier)
+        data, sent, activations_sent = management.schedule(class_id, payload, identifier)
     except SQLAlchemyError as error:
         current_app.logger.error("Falha ao confirmar agendamento: %s", type(error).__name__)
         raise APIError(
@@ -182,8 +182,12 @@ def save_schedule(class_id, identifier=None):
         if sent
         else "Banca salva. Os avisos pendentes ficaram na fila para nova tentativa."
     )
+    if not activations_sent:
+        message += " Peça à secretaria para reenviar os convites de ativação que falharam."
     return jsonify(
-        data=data, code="UC_07_M01" if sent else "CONVITES_PENDENTES", message=message
+        data=data,
+        code="UC_07_M01" if sent and activations_sent else "CONVITES_PENDENTES",
+        message=message,
     ), 200 if identifier else 201
 
 

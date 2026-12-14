@@ -1,5 +1,6 @@
 from datetime import timedelta
 from io import BytesIO
+from urllib.parse import parse_qs, urlsplit
 
 from pypdf import PdfReader
 from reportlab.pdfgen.canvas import Canvas
@@ -142,6 +143,23 @@ def test_defense_from_rubric_to_issued_documents(
     opened_booking = client.get(f"{prefix}/bancas/{identifier}", headers=auth)
     assert opened_booking.json == {"data": amended.json["data"]}
     assert client.get(f"{endpoint}/manuscrito", headers=accounts[2]).status_code == 403
+    activation = next(
+        content
+        for address, subject, content in app.outbox
+        if address == external_data["email"] and subject == "Convite de acesso ao SIGG-TCC"
+    )
+    link = next(line for line in activation.splitlines() if "#/aceitar-convite?" in line)
+    token = parse_qs(urlsplit(link).fragment.split("?", 1)[1])["token"][0]
+    secret = "Senha de teste da avaliadora 1!"
+    response = client.post(
+        "/api/v1/auth/convite/aceitar",
+        json={"token": token, "nova_senha": secret, "confirmacao_senha": secret},
+    )
+    assert response.status_code == 200, response.json
+    external_auth = headers(
+        login({"email_usuario": external_data["email"]}, secret)["access_token"]
+    )
+    assert client.get(f"{endpoint}/manuscrito", headers=external_auth).data.startswith(b"%PDF-")
     with app.app_context():
         updated = {m.id_docente: m.id_membro_banca for m in db.session.scalars(select(Membro))}
         for person in [teacher, *examiners[:2]]:
@@ -162,7 +180,7 @@ def test_defense_from_rubric_to_issued_documents(
             assert "SEQUENCE:1\r\n" in notice.anexo_ics_notificacao
             assert f"DTSTART:{new_start:%Y%m%dT%H%M%SZ}" in notice.anexo_ics_notificacao
             assert f"#/manuscrito-banca?banca={identifier}" in notice.corpo_notificacao
-            assert "Recuperar senha" in notice.corpo_notificacao
+            assert "convite de ativação" in notice.corpo_notificacao
         # Explicitly align the fixture with the academic day, even around midnight.
         banca = db.session.scalar(select(Banca))
         banca.data_inicio_banca = utcnow()

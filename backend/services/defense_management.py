@@ -24,7 +24,7 @@ from backend.defense_models import (
 from backend.errors import APIError
 from backend.models import Professor, Usuario
 from backend.serialization import iso
-from backend.services import academic_mail, classes, defense_agenda, users
+from backend.services import academic_mail, classes, defense_agenda, invites, users
 
 
 def scoped_stage(class_id, stage_id, lock=False):
@@ -347,6 +347,11 @@ def schedule(class_id, data, identifier=None):
     update_members(item, roles, end)
     recipients = [*people.values(), stage.trabalho.estudante.usuario]
     messages = defense_agenda.enqueue(item, recipients, identifier is not None)
+    activations = [
+        (person.email_usuario, invites.issue_invite(person))
+        for person in people.values()
+        if not person.hash_senha_usuario and not invites.has_active_invite(person)
+    ]
     audit(
         g.user.id_usuario,
         "banca_atualizada" if identifier else "banca_agendada",
@@ -356,9 +361,15 @@ def schedule(class_id, data, identifier=None):
     db.session.flush()
     notification_ids = [notification.id_notificacao for notification in messages]
     db.session.commit()
+    activations_sent = True
+    for address, token in activations:
+        if not invites.try_send(invites.send_invite, address, token):
+            invites.expire_invite(token)
+            activations_sent = False
     academic_mail.deliver(notification_ids)
     db.session.expire_all()
-    return schedule_json(item), all(n.situacao_notificacao == "enviada" for n in messages)
+    agenda_sent = all(n.situacao_notificacao == "enviada" for n in messages)
+    return schedule_json(item), agenda_sent, activations_sent
 
 
 def update_members(item, roles, end):
