@@ -234,7 +234,6 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">ORGANIZAÇÃO DO SEMESTRE</span>
         <h1>Turmas</h1>
         <p>
           {coordinator

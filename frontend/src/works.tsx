@@ -291,7 +291,6 @@ export function Works({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">PESQUISA E ORIENTAÇÃO</span>
         <h1>{own ? 'Meu trabalho' : 'Trabalhos'}</h1>
         <p>
           {own
@@ -411,7 +410,7 @@ export function Works({ onSessionEnded }: SessionProps) {
           )}
           <p className="academic-hint">
             O curso vem do seu cadastro e o nível vem da turma. O docente receberá uma notificação e
-            deverá responder ao vínculo. Trocas de orientação exigem o fluxo autorizado do RF05.
+            deverá responder ao vínculo.
           </p>
           <div className="academic-actions">
             <button className="primary" disabled={busy}>

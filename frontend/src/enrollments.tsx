@@ -210,7 +210,6 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">VÍNCULOS ACADÊMICOS</span>
         <h1>Matrículas</h1>
         <p>
           {own

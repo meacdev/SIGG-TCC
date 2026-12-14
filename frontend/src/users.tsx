@@ -191,7 +191,6 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
   return (
     <section className="users-page">
       <div className="page-intro">
-        <span className="eyebrow">GESTÃO DE ACESSOS</span>
         <h1>Usuários</h1>
         <p>
           Pré-cadastre estudantes e docentes, mantenha os dados das contas e defina quem coordena ou

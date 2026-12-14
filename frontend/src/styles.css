@@ -293,11 +293,12 @@ main {
   padding: 34px clamp(16px, 3.5vw, 48px) 30px;
   outline: none;
 }
-.main-wide > section:not([class]) {
+.main-wide > section {
   max-width: 1120px;
+  margin-inline: 0;
 }
-.main-wide .profile-section {
-  margin: 0;
+.main-wide > .profile-section {
+  max-width: 720px;
 }
 /* ---------- Cabeçalho das telas ---------- */
 .eyebrow {

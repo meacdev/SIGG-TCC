@@ -454,7 +454,6 @@ export function DefenseManagement({
                     )}
                   </div>
                 )}
-                <p>A rubrica oficial da disciplina é vinculada automaticamente à banca.</p>
                 <p>
                   Horários de Manaus. O orientador aceito é incluído automaticamente como
                   presidente.

@@ -186,7 +186,6 @@ export function Meetings({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">HISTÓRICO DA ORIENTAÇÃO</span>
         <h1>Reuniões</h1>
         <p>Registre os encontros e acompanhe os encaminhamentos do trabalho.</p>
       </div>
