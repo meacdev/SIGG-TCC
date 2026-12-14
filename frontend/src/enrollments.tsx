@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api } from './api';
+import { api, ApiError } from './api';
 import { Notice } from './components';
 import {
   catalog,
@@ -37,6 +37,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
     [students, setStudents] = useState<Student[]>([]),
     [query, setQuery] = useState(''),
     [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [busy, setBusy] = useState(false),
@@ -115,9 +116,15 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
   }
   async function add(id?: number) {
     if (busy) return;
-    setBusy(true);
     setMessage('');
     setSuccess('');
+    if (own && !/^[A-Za-z0-9]{24}$/.test(code)) {
+      setCodeError('Informe os 24 caracteres do código.');
+      document.getElementById('codigo-inscricao')?.focus();
+      return;
+    }
+    setCodeError('');
+    setBusy(true);
     try {
       const r = await api.request<Enrollment>(
         own ? '/matriculas/autoinscricao' : `/turmas/${classId}/matriculas`,
@@ -136,7 +143,11 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       setAttempt(attempt + 1);
       setCode('');
     } catch (e) {
-      error(e);
+      if (own && e instanceof ApiError && e.code === 'CODIGO_INVALIDO') {
+        setCodeError(e.message);
+      } else {
+        error(e);
+      }
     } finally {
       setBusy(false);
     }
@@ -199,6 +210,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       ) : own ? (
         <form
           className="academic-box"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -210,11 +222,25 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
             <input
               id="codigo-inscricao"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              maxLength={24}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/[^A-Za-z0-9]/g, ''));
+                setCodeError('');
+              }}
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={!!codeError}
+              aria-describedby={codeError ? 'codigo-ajuda codigo-erro' : 'codigo-ajuda'}
               required
             />
+            <small id="codigo-ajuda">
+              24 letras ou números. Use o código enviado pelo professor.
+            </small>
+            {codeError && (
+              <small id="codigo-erro" className="field-error" role="alert">
+                {codeError}
+              </small>
+            )}
           </div>
           <div className="academic-actions">
             <button className="primary" disabled={busy}>
