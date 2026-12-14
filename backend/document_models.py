@@ -127,3 +127,57 @@ class EntregaCorrecao(db.Model):
     arquivo = db.relationship(ArquivoPDF)
     solicitacao = db.relationship(Solicitacao)
     validador = db.relationship("Professor")
+
+
+class EntregaFinal(db.Model):
+    """RF15: versão definitiva enviada pelo estudante, conferida pelo professor da disciplina."""
+
+    __tablename__ = "entrega_final"
+    __table_args__ = (
+        # Migration 015: one version awaiting the discipline teacher at a time.
+        db.Index(
+            "uq_entrega_final_pendente",
+            "id_etapa_trabalho",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_final = 'pendente'"),
+            postgresql_where=db.text("situacao_entrega_final = 'pendente'"),
+        ),
+        db.Index(
+            "uq_entrega_final_aceita",
+            "id_etapa_trabalho",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_final = 'aceita'"),
+            postgresql_where=db.text("situacao_entrega_final = 'aceita'"),
+        ),
+    )
+    id_entrega_final = db.Column(ID, primary_key=True)
+    id_etapa_trabalho = db.Column(
+        ID, db.ForeignKey("etapa_trabalho.id_etapa_trabalho"), nullable=False
+    )
+    id_arquivo_pdf = db.Column(
+        ID, db.ForeignKey("arquivo_pdf.id_arquivo_pdf"), nullable=False, unique=True
+    )
+    situacao_entrega_final = db.Column(
+        db.String(15), nullable=False, default="pendente", server_default="pendente"
+    )
+    id_professor_validacao = db.Column(ID, db.ForeignKey("professor.id_professor"))
+    data_validacao_entrega_final = db.Column(UTCDateTime)
+    parecer_entrega_final = db.Column(db.Text)
+    arquivo = db.relationship(ArquivoPDF)
+    etapa = db.relationship("Etapa")
+    validador = db.relationship("Professor")
+
+
+class SolicitacaoFicha(db.Model):
+    """Solicitação de ficha catalográfica; a emissão pela biblioteca está fora do sistema."""
+
+    __tablename__ = "solicitacao_ficha_catalografica"
+    id_solicitacao_ficha = db.Column(ID, primary_key=True)
+    id_etapa_trabalho = db.Column(
+        ID, db.ForeignKey("etapa_trabalho.id_etapa_trabalho"), nullable=False, unique=True
+    )
+    numero_folhas_solicitacao_ficha = db.Column(db.Integer, nullable=False)
+    assuntos_solicitacao_ficha = db.Column(db.JSON, nullable=False)
+    id_usuario_registro = db.Column(ID, db.ForeignKey("usuario.id_usuario"), nullable=False)
+    data_registro_solicitacao_ficha = db.Column(UTCDateTime, nullable=False, default=utcnow)
+    data_atualizacao_solicitacao_ficha = db.Column(UTCDateTime, nullable=False, default=utcnow)
