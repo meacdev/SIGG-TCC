@@ -1,3 +1,4 @@
+import { contactInput, INSTITUTIONAL_DOMAIN } from './validation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
@@ -16,7 +17,6 @@ import {
   COURSE_PROFILES,
   LINK_LABELS,
   isCourseProfile,
-  INSTITUTIONAL_DOMAIN,
   KIND_LABELS,
   MANAGED_PROFILES,
   PROFILE_LABELS,
@@ -191,7 +191,6 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
   return (
     <section className="users-page">
       <div className="page-intro">
-        <span className="eyebrow">GESTÃO DE ACESSOS</span>
         <h1>Usuários</h1>
         <p>
           Pré-cadastre estudantes e docentes, mantenha os dados das contas e defina quem coordena ou
@@ -221,10 +220,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
         </Notice>
       )}
       {creating && (
-        <div className="academic-box">
-          <h2 ref={detail} tabIndex={-1}>
-            Pré-cadastro de usuário
-          </h2>
+        <ConfirmDialog title="Pré-cadastro de usuário" onClose={() => !busy && close()}>
           <UserForm
             courses={courses}
             busy={busy}
@@ -244,7 +240,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
             }}
             onCancel={close}
           />
-        </div>
+        </ConfirmDialog>
       )}
       {selected && (
         <UserDetail
@@ -440,7 +436,7 @@ function UserForm({
     !!original && values.email_usuario.trim().toLowerCase() !== original.email_usuario;
 
   function update(name: keyof UserValues, value: string) {
-    setValues((previous) => ({ ...previous, [name]: value }));
+    setValues((previous) => ({ ...previous, [name]: contactInput(name, value) }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   }
   const input = (name: keyof UserValues) => ({
@@ -608,7 +604,9 @@ function UserForm({
               'titulacao_professor',
               'Titulação',
               <select {...input('titulacao_professor')} required>
-                <option value="">Selecione</option>
+                <option value="" disabled>
+                  Selecione
+                </option>
                 <option value="Especialista">Especialista</option>
                 <option value="Mestre">Mestre</option>
                 <option value="Doutor">Doutor</option>
@@ -678,6 +676,7 @@ function UserDetail({
   onAct: Act;
   onClose: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <div className="academic-box users-detail">
@@ -691,15 +690,29 @@ function UserDetail({
           <span>Criado em {formatDate(user.data_criacao_usuario)}</span>
           <span>Atualizado em {formatDate(user.data_atualizacao_usuario, true)}</span>
         </p>
-        <h3>Dados cadastrais</h3>
-        <UserForm
-          original={user}
-          courses={courses}
-          busy={busy}
-          onSubmit={(body) => onAct('', 'PATCH', body)}
-          onCancel={onClose}
-        />
+        <p>{user.email_usuario}</p>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => setEditing(true)}
+        >
+          Editar dados cadastrais
+        </button>
       </div>
+      {editing && (
+        <ConfirmDialog title="Editar dados cadastrais" onClose={() => !busy && setEditing(false)}>
+          <UserForm
+            original={user}
+            courses={courses}
+            busy={busy}
+            onSubmit={async (body) => {
+              if (await onAct('', 'PATCH', body)) setEditing(false);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        </ConfirmDialog>
+      )}
       <AccountStatus user={user} self={self} busy={busy} onAct={onAct} />
       <Profiles user={user} self={self} courses={courses} busy={busy} onAct={onAct} />
       <AcademicLinks user={user} />
@@ -980,7 +993,9 @@ function Profiles({
                   onChange={(event) => setValues({ ...values, id_curso: event.target.value })}
                   disabled={busy}
                 >
-                  <option value="">Selecione</option>
+                  <option value="" disabled>
+                    Selecione
+                  </option>
                   {courses.map((course) => (
                     <option key={course.id_curso} value={course.id_curso}>
                       {course.nome_curso}

@@ -14,18 +14,25 @@ const teacher: FormValues = {
   ...emptyForm,
   tipo_cadastro: 'professor',
   nome_usuario: ' Maria Silva ',
-  email_usuario: ' Maria@Example.com ',
+  email_usuario: ' Maria@UEA.edu.br ',
   senha: 'Senha de teste 123',
   confirmacao_senha: 'Senha de teste 123',
   titulacao_professor: 'Mestre',
 };
 
 describe('regras do cadastro', () => {
+  it('rejeita números e aceita letras acentuadas e sinais usuais nos nomes', () => {
+    expect(validate({ ...teacher, nome_usuario: 'Ana 123' }).nome_usuario).toBeDefined();
+    expect(
+      validate({ ...teacher, nome_usuario: 'Ana D’Ávila-Silva' }).nome_usuario,
+    ).toBeUndefined();
+  });
+
   it('aceita professor sem áreas, Lattes ou instituição', () => {
     expect(validate(teacher)).toEqual({});
     expect(payload(teacher)).toMatchObject({
       nome_usuario: 'Maria Silva',
-      email_usuario: 'maria@example.com',
+      email_usuario: 'maria@uea.edu.br',
       areas_interesse: [],
       url_lattes_professor: null,
     });
@@ -49,7 +56,7 @@ describe('regras do cadastro', () => {
     expect(validate(values)).toEqual({});
     expect(payload(values)).toEqual({
       nome_usuario: 'Maria Silva',
-      email_usuario: 'maria@example.com',
+      email_usuario: 'maria@uea.edu.br',
       senha: teacher.senha,
       tipo_cadastro: 'estudante',
       matricula_estudante: '00001234',
@@ -100,7 +107,7 @@ describe('regras do cadastro', () => {
     const user: User = {
       id_usuario: 1,
       nome_usuario: 'Maria',
-      email_usuario: 'maria@example.com',
+      email_usuario: 'maria@uea.edu.br',
       ativo_usuario: true,
       data_criacao_usuario: '2026-10-23T12:00:00Z',
       data_atualizacao_usuario: '2026-10-23T12:00:00Z',
@@ -120,11 +127,11 @@ describe('regras do cadastro', () => {
     expect(payload(values, user)).not.toHaveProperty('tipo_professor');
     expect(payload(values, user)).not.toHaveProperty('senha');
     expect(
-      validate({ ...values, email_usuario: 'nova@example.com' }, user).senha_atual,
+      validate({ ...values, email_usuario: 'nova@uea.edu.br' }, user).senha_atual,
     ).toBeDefined();
     expect(
-      payload({ ...values, email_usuario: 'nova@example.com', senha_atual: 'atual' }, user),
-    ).toMatchObject({ email_usuario: 'nova@example.com', senha_atual: 'atual' });
+      payload({ ...values, email_usuario: 'nova@uea.edu.br', senha_atual: 'atual' }, user),
+    ).toMatchObject({ email_usuario: 'nova@uea.edu.br', senha_atual: 'atual' });
   });
 });
 
@@ -164,7 +171,7 @@ describe('RF20.1 e RF21.1.1', () => {
     const user: User = {
       id_usuario: 1,
       nome_usuario: 'Maria',
-      email_usuario: 'maria@example.com',
+      email_usuario: 'maria@uea.edu.br',
       cpf_usuario: '52998224725',
       telefone_usuario: '92999999999',
       ativo_usuario: true,

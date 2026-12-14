@@ -26,6 +26,9 @@ export const parseAreas = (value: string) => [
       .filter(Boolean),
   ),
 ];
+export const INSTITUTIONAL_DOMAIN = 'uea.edu.br';
+export const institutional = (email: string) =>
+  email.trim().toLowerCase().endsWith(`@${INSTITUTIONAL_DOMAIN}`);
 export const validEmail = (email: string) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
 
 // RF21.1.1: 8 to 128 characters with an uppercase letter, a digit and a special character.
@@ -40,10 +43,22 @@ export const validPassword = (value: string) =>
 
 export const digits = (value: string) => value.replace(/\D/g, '');
 
+export function contactInput(field: string, value: string) {
+  if (field === 'cpf_usuario') {
+    const cpf = digits(value).slice(0, 11);
+    const base = [cpf.slice(0, 3), cpf.slice(3, 6), cpf.slice(6, 9)].filter(Boolean).join('.');
+    return cpf.length > 9 ? `${base}-${cpf.slice(9)}` : base;
+  }
+  if (field === 'telefone_usuario')
+    return value.replace(/[^0-9+ ().-]/g, '').replace(/(?!^)\+/g, '');
+  return value;
+}
+
 // RF20.1 / ck_usuario_cpf: 11 digits with valid check digits.
 export function validCpf(value: string) {
-  if (!/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(value.trim())) return false;
+  if (!/^[0-9.\s-]+$/.test(value)) return false;
   const cpf = digits(value);
+  if (cpf.length !== 11) return false;
   if (new Set(cpf).size === 1) return false;
   return [9, 10].every((size) => {
     const total = [...cpf.slice(0, size)].reduce(
@@ -82,15 +97,31 @@ export function fromUser(user: User): FormValues {
   };
 }
 
+export function nameIssue(value: string, previous?: string) {
+  const name = value.trim();
+  if (name.length < 3 || name.length > 100) return 'Use de 3 a 100 caracteres.';
+  if (name !== previous && (!/\p{L}/u.test(name) || /\p{N}/u.test(name)))
+    return 'Use um nome com letras e sem números.';
+  return '';
+}
+
 export function validate(values: FormValues, original?: User): FieldErrors {
   const errors: FieldErrors = {};
   // RF20.1.1 / ck_usuario_nome: 3 to 100 characters.
   if (!values.nome_usuario.trim()) errors.nome_usuario = 'Informe seu nome completo.';
-  else if (values.nome_usuario.trim().length < 3 || values.nome_usuario.trim().length > 100)
-    errors.nome_usuario = 'Use de 3 a 100 caracteres.';
+  else {
+    const issue = nameIssue(values.nome_usuario, original?.nome_usuario);
+    if (issue) errors.nome_usuario = issue;
+  }
   if (!values.email_usuario.trim()) errors.email_usuario = 'Informe seu e-mail.';
   else if (!validEmail(values.email_usuario) || values.email_usuario.trim().length > 254)
     errors.email_usuario = 'Informe um endereço de e-mail válido.';
+  else if (
+    (!original || values.email_usuario.trim().toLowerCase() !== original.email_usuario) &&
+    !(values.tipo_cadastro === 'professor' && values.tipo_professor === 'externo') &&
+    !institutional(values.email_usuario)
+  )
+    errors.email_usuario = `Use um e-mail @${INSTITUTIONAL_DOMAIN}.`;
   if (values.cpf_usuario.trim() && !validCpf(values.cpf_usuario))
     errors.cpf_usuario = 'Informe um CPF válido.';
   if (values.telefone_usuario.trim() && !validPhone(values.telefone_usuario))

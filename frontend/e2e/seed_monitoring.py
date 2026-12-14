@@ -18,7 +18,7 @@ def seed(app):
     if not app.testing or app.config["SQLALCHEMY_DATABASE_URI"] != "sqlite://":
         raise RuntimeError("Only disposable test data is supported")
     teacher = db.session.scalar(
-        select(Usuario).where(Usuario.email_usuario == "professora@example.com")
+        select(Usuario).where(Usuario.email_usuario == "professora@uea.edu.br")
     )
 
     def turma(code):
@@ -41,8 +41,8 @@ def seed(app):
         for index in range(1, 23):
             student = signup(
                 {
-                    "nome_usuario": f"Estudante Monitoramento {index:02}",
-                    "email_usuario": f"monitoramento{index:02}@example.com",
+                    "nome_usuario": f"Estudante Monitoramento {chr(65 + index)}",
+                    "email_usuario": f"monitoramento{index:02}@uea.edu.br",
                     "senha": "Senha de teste UC03 123",
                     "tipo_cadastro": "estudante",
                     "id_curso": 1,

@@ -10,7 +10,7 @@
 
 ## Operação e limites
 
-- O gestor pode buscar um avaliador existente ou cadastrá-lo em **Adicionar membro externo**, com nome, e-mail, titulação e instituição. O convite orienta o avaliador recém-cadastrado a usar **Recuperar senha** para definir sua senha pelo e-mail informado.
+- O gestor pode buscar um avaliador existente ou cadastrá-lo em **Adicionar membro externo**, com nome, e-mail, titulação e instituição. Ao salvar a banca, o sistema envia ao avaliador sem senha um convite de ativação separado, quando não há outro vigente. A secretaria pode reenviar o convite em **Usuários**, inclusive para avaliadores cadastrados antes dessa mudança.
 - Configure `FRONTEND_URL` para os links do portal e `PRIVATE_STORAGE_DIR` para o armazenamento com acesso restrito. O padrão é `instance/private`.
 - Execute periodicamente `flask --app backend.app:create_app enviar-notificacoes-academicas` no ambiente da aplicação. O salvamento registra os avisos e tenta enviar os convites ou atualizações assim que o agendamento é confirmado. A fila persiste o ICS de cada versão, guarda falhas para nova tentativa e programa o lembrete quando há mais de 24 horas de antecedência. A entrega real por SMTP depende da configuração institucional.
 - Os PDFs usam modelos operacionais do SIGG-TCC. O NUCOMP precisa homologar o conteúdo institucional. A solicitação de correção é registrada com o resultado da banca. O envio da versão corrigida e a validação pelo orientador estão em [UC11](UC11.md).

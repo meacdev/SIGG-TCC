@@ -57,6 +57,34 @@ def issue(user, purpose, lifetime, new_email=None):
     return raw
 
 
+def has_active_invite(user):
+    return (
+        db.session.scalar(
+            select(TokenUsuario.id_token_usuario)
+            .where(
+                TokenUsuario.id_usuario == user.id_usuario,
+                TokenUsuario.finalidade_token_usuario == INVITE,
+                TokenUsuario.data_consumo_token_usuario.is_(None),
+                TokenUsuario.data_expiracao_token_usuario > utcnow(),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def expire_invite(raw):
+    db.session.execute(
+        update(TokenUsuario)
+        .where(
+            TokenUsuario.hash_token_usuario == digest(INVITE, raw),
+            TokenUsuario.data_consumo_token_usuario.is_(None),
+        )
+        .values(data_consumo_token_usuario=utcnow())
+    )
+    db.session.commit()
+
+
 def issue_invite(user):
     return issue(user, INVITE, timedelta(days=INVITE_DAYS))
 

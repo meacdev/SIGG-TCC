@@ -59,6 +59,15 @@ const empty = {
   id_coorientador: '',
   palavras_chave: '',
 };
+function validArticleUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return /^https?:\/\//i.test(value.trim()) && !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function Works({ onSessionEnded }: SessionProps) {
   const [own, setOwn] = useState<boolean | null>(null),
     [userId, setUserId] = useState(0),
@@ -69,6 +78,7 @@ export function Works({ onSessionEnded }: SessionProps) {
     [enrollments, setEnrollments] = useState<Enrollment[]>([]),
     [teachers, setTeachers] = useState<Teacher[]>([]),
     [values, setValues] = useState(empty);
+  const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [errors, setErrors] = useState<Record<string, string>>({}),
@@ -82,6 +92,7 @@ export function Works({ onSessionEnded }: SessionProps) {
     if (e instanceof ApiError) setErrors(e.fields);
   }
   function apply(item: Work | null, version: string) {
+    setDirty(false);
     setWork(item);
     setEtag(version);
     if (item)
@@ -155,12 +166,23 @@ export function Works({ onSessionEnded }: SessionProps) {
         invalid.tipo_artigo = 'Informe se o artigo é Publicado ou A Submeter.';
       if (values.tipo_artigo === 'publicado') {
         if (!values.url.trim()) invalid.url = 'Obrigatório para artigo publicado.';
+        else if (!validArticleUrl(values.url))
+          invalid.url = 'Informe uma URL HTTP ou HTTPS válida.';
         if (!values.doi.trim()) invalid.doi = 'Obrigatório para artigo publicado.';
+        else if (!/^10\.[0-9]{4,9}\/\S+$/.test(values.doi.trim()))
+          invalid.doi = 'Informe um DOI válido, no formato 10.xxxx/identificador.';
       }
     }
+    const keywords = values.palavras_chave
+      .split(',')
+      .map((word) => word.trim())
+      .filter(Boolean);
+    if (keywords.length > 10 || keywords.some((word) => word.length > 100))
+      invalid.palavras_chave = 'Informe até 10 palavras-chave de até 100 caracteres cada.';
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      setMessage('Preencha os campos obrigatórios indicados.');
+      setMessage(Object.values(invalid)[0]);
+      document.getElementById(Object.keys(invalid)[0])?.focus();
       return;
     }
     setBusy(true);
@@ -176,10 +198,7 @@ export function Works({ onSessionEnded }: SessionProps) {
             id_matricula: Number(values.id_matricula),
             id_orientador: Number(values.id_orientador),
             id_coorientador: values.id_coorientador ? Number(values.id_coorientador) : null,
-            palavras_chave: values.palavras_chave
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean),
+            palavras_chave: keywords,
           }),
         },
         true,
@@ -226,12 +245,18 @@ export function Works({ onSessionEnded }: SessionProps) {
       setBusy(false);
     }
   }
+  function reload() {
+    if (dirty && !window.confirm('Descartar as alterações do trabalho e recarregar?')) return;
+    setMessage('');
+    setAttempt((previous) => previous + 1);
+  }
   const membership = enrollments.find((m) => String(m.id_matricula) === values.id_matricula);
-  function input(key: keyof typeof empty, label: string, maxLength = 500) {
+  function input(key: keyof typeof empty, label: string, maxLength = 500, type = 'text') {
     return (
       <AcademicField key={key} name={key} label={label} error={errors[key]}>
         <input
           {...fieldProps(key, errors)}
+          type={type}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           maxLength={maxLength}
@@ -241,6 +266,14 @@ export function Works({ onSessionEnded }: SessionProps) {
     );
   }
   function teacherSelect(key: 'id_orientador' | 'id_coorientador', label: string, role: string) {
+    const assigned = work?.orientacoes.find((orientation) => orientation.papel === role);
+    if (assigned) {
+      return (
+        <AcademicField name={key} label={label} error={errors[key]}>
+          <input {...fieldProps(key, errors)} value={assigned.nome} readOnly />
+        </AcademicField>
+      );
+    }
     return (
       <AcademicField name={key} label={label} error={errors[key]}>
         <select
@@ -248,9 +281,11 @@ export function Works({ onSessionEnded }: SessionProps) {
           aria-invalid={!!errors[key]}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-          disabled={busy || !!work?.orientacoes.some((o) => o.papel === role)}
+          disabled={busy}
         >
-          <option value="">{role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}</option>
+          <option value="" disabled={role === 'orientador'}>
+            {role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}
+          </option>
           {teachers.map((t) => (
             <option key={t.id_professor} value={t.id_professor}>
               {t.nome}
@@ -263,7 +298,6 @@ export function Works({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">PESQUISA E ORIENTAÇÃO</span>
         <h1>{own ? 'Meu trabalho' : 'Trabalhos'}</h1>
         <p>
           {own
@@ -273,13 +307,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       </div>
       {message && (
         <Notice message={message}>
-          <button
-            className="text-button"
-            onClick={() => {
-              setMessage('');
-              setAttempt(attempt + 1);
-            }}
-          >
+          <button className="text-button" onClick={reload}>
             Recarregar dados
           </button>
         </Notice>
@@ -287,7 +315,13 @@ export function Works({ onSessionEnded }: SessionProps) {
       {success && <Notice success message={success} />}
       {own === null && <p aria-live="polite">Carregando trabalhos…</p>}
       {own && (
-        <form className="academic-box" aria-label="Dados do trabalho" onSubmit={save} noValidate>
+        <form
+          className="academic-box"
+          aria-label="Dados do trabalho"
+          onSubmit={save}
+          onChange={() => setDirty(true)}
+          noValidate
+        >
           <h2>Dados do TCC</h2>
           <div className="academic-grid">
             {input('titulo', 'Título do trabalho')}
@@ -303,14 +337,15 @@ export function Works({ onSessionEnded }: SessionProps) {
             </AcademicField>
             <AcademicField name="id_matricula" label="Turma vinculada" error={errors.id_matricula}>
               <select
-                id="id_matricula"
-                aria-invalid={!!errors.id_matricula}
+                {...fieldProps('id_matricula', errors)}
                 value={values.id_matricula}
                 onChange={(e) => setValues({ ...values, id_matricula: e.target.value })}
                 disabled={busy}
                 required
               >
-                <option value="">Selecione sua matrícula ativa</option>
+                <option value="" disabled>
+                  Selecione sua matrícula ativa
+                </option>
                 {enrollments.map((m) => (
                   <option key={m.id_matricula} value={m.id_matricula}>
                     {m.codigo_turma} · {m.periodo_letivo}
@@ -334,9 +369,6 @@ export function Works({ onSessionEnded }: SessionProps) {
                   setValues({
                     ...values,
                     modalidade: e.target.value,
-                    tipo_artigo: '',
-                    url: '',
-                    doi: '',
                   })
                 }
                 disabled={busy}
@@ -348,14 +380,15 @@ export function Works({ onSessionEnded }: SessionProps) {
             {values.modalidade === 'artigo' && (
               <AcademicField name="tipo_artigo" label="Tipo de artigo" error={errors.tipo_artigo}>
                 <select
-                  id="tipo_artigo"
-                  aria-invalid={!!errors.tipo_artigo}
+                  {...fieldProps('tipo_artigo', errors)}
                   value={values.tipo_artigo}
                   onChange={(e) => setValues({ ...values, tipo_artigo: e.target.value })}
                   disabled={busy}
                   required
                 >
-                  <option value="">Selecione</option>
+                  <option value="" disabled>
+                    Selecione
+                  </option>
                   <option value="publicado">Publicado</option>
                   <option value="a_submeter">A Submeter</option>
                 </select>
@@ -363,13 +396,17 @@ export function Works({ onSessionEnded }: SessionProps) {
             )}
             {values.modalidade === 'artigo' && values.tipo_artigo === 'publicado' && (
               <>
-                {input('url', 'Link/URL do artigo', 2048)}
+                {input('url', 'Link/URL do artigo', 2048, 'url')}
                 {input('doi', 'DOI do artigo', 255)}
               </>
             )}
             {teacherSelect('id_orientador', 'Orientador', 'orientador')}
             {teacherSelect('id_coorientador', 'Coorientador (opcional)', 'coorientador')}
-            {input('palavras_chave', 'Palavras-chave (opcional, separadas por vírgula)', 1100)}
+            {input(
+              'palavras_chave',
+              'Palavras-chave (opcional, até 10 termos separados por vírgula)',
+              1100,
+            )}
           </div>
           {!enrollments.length && (
             <p className="academic-hint">
@@ -380,18 +417,13 @@ export function Works({ onSessionEnded }: SessionProps) {
           )}
           <p className="academic-hint">
             O curso vem do seu cadastro e o nível vem da turma. O docente receberá uma notificação e
-            deverá responder ao vínculo. Trocas de orientação exigem o fluxo autorizado do RF05.
+            deverá responder ao vínculo.
           </p>
           <div className="academic-actions">
             <button className="primary" disabled={busy}>
               {busy ? 'Salvando…' : 'Salvar trabalho'}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setAttempt(attempt + 1)}
-              disabled={busy}
-            >
+            <button type="button" className="secondary" onClick={reload} disabled={busy}>
               Recarregar trabalho e vínculos
             </button>
           </div>

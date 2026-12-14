@@ -13,7 +13,7 @@ def seed(app):
     teacher = signup(
         {
             "nome_usuario": "Professora de Teste",
-            "email_usuario": "professora@example.com",
+            "email_usuario": "professora@uea.edu.br",
             "senha": "Senha de teste UC03 123",
             "titulacao_professor": "Doutor",
         }
@@ -34,7 +34,7 @@ def seed(app):
     signup(
         {
             "nome_usuario": "Estudante de Teste",
-            "email_usuario": "estudante@example.com",
+            "email_usuario": "estudante@uea.edu.br",
             "senha": "Senha de teste UC03 123",
             "tipo_cadastro": "estudante",
             "id_curso": 1,
@@ -44,7 +44,7 @@ def seed(app):
     signup(
         {
             "nome_usuario": "Estudante de Reuniões",
-            "email_usuario": "reunioes@example.com",
+            "email_usuario": "reunioes@uea.edu.br",
             "senha": "Senha de teste UC03 123",
             "tipo_cadastro": "estudante",
             "id_curso": 1,

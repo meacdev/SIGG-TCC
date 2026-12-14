@@ -21,7 +21,7 @@ def seed(app):
     coordinator = signup(
         {
             "nome_usuario": "Coordenação de Teste",
-            "email_usuario": "coordenacao@example.com",
+            "email_usuario": "coordenacao@uea.edu.br",
             "senha": PASSWORD,
             "titulacao_professor": "Doutor",
         }
@@ -38,7 +38,7 @@ def seed(app):
             data_inicio_professor_curso=utcnow().date() - timedelta(days=1),
         )
     )
-    for email, limit in (("professora@example.com", 2), ("avaliador@example.com", 3)):
+    for email, limit in (("professora@uea.edu.br", 2), ("avaliador@uea.edu.br", 3)):
         user = db.session.scalar(select(Usuario).where(Usuario.email_usuario == email))
         link = db.session.scalar(
             select(ProfessorCurso).where(ProfessorCurso.id_professor == user.id_usuario)

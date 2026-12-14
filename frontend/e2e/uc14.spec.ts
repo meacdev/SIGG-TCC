@@ -27,7 +27,7 @@ test('UC14: pré-cadastra docente, concede perfil e ativa a conta pelo convite',
 
   await page.getByRole('button', { name: 'Pré-cadastrar usuário', exact: true }).click();
   await page.getByRole('radio', { name: 'Docente', exact: true }).check();
-  await page.getByLabel('Nome completo', { exact: true }).fill('Docente Convidada UC14');
+  await page.getByLabel('Nome completo', { exact: true }).fill('Docente Convidada');
   await page.getByLabel('E-mail', { exact: true }).fill('docente.uc14@gmail.com');
   await page.getByLabel('Titulação', { exact: true }).selectOption('Doutor');
   await page.getByRole('button', { name: 'Pré-cadastrar e enviar convite', exact: true }).click();
@@ -35,7 +35,7 @@ test('UC14: pré-cadastra docente, concede perfil e ativa a conta pelo convite',
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page.getByRole('button', { name: 'Pré-cadastrar e enviar convite', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Usuário pré-cadastrado com sucesso!');
-  await expect(page.getByRole('heading', { name: /Docente Convidada UC14/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Docente Convidada/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reenviar convite', exact: true })).toBeVisible();
 
   await page.getByLabel('Perfil', { exact: true }).selectOption('professor_disciplina');

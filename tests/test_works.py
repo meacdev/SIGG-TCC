@@ -39,7 +39,7 @@ def test_create_edit_and_orientation_acceptance(
     data = result.json["data"]
     assert data["nivel_turma"] == 1
     assert data["orientacoes"][0]["situacao"] == "pendente"
-    assert len(app.outbox) == 1
+    assert len(app.outbox) == 2
     assert (
         client.put(
             "/api/v1/meu-trabalho", headers=student["headers"], json=work_payload

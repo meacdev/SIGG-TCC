@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { api } from './api';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { api, ApiError } from './api';
 import { Notice } from './components';
 import {
   catalog,
@@ -37,6 +37,12 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
     [students, setStudents] = useState<Student[]>([]),
     [query, setQuery] = useState(''),
     [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [rowsStatus, setRowsStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [listError, setListError] = useState('');
+  const [searching, setSearching] = useState(false);
+  const searchRequest = useRef<AbortController>(null);
+  const [candidate, setCandidate] = useState<Student | null>(null);
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [busy, setBusy] = useState(false),
@@ -69,28 +75,31 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       active = false;
     };
   }, []);
+  useEffect(() => () => searchRequest.current?.abort(), []);
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     if (own === null || (!own && !classId)) return;
-    setRows([]);
+    setRowsStatus('loading');
+    setListError('');
     api
       .request<Enrollment[]>(
         `${own ? '/minhas-matriculas' : `/turmas/${classId}/matriculas`}?page=${page}&per_page=20`,
-        {},
+        { signal: controller.signal },
         true,
       )
       .then((r) => {
-        if (active) {
-          setRows(r.body.data);
-          setPages(r.body.meta?.pages || 1);
-        }
+        if (controller.signal.aborted) return;
+        setRows(r.body.data);
+        setPages(r.body.meta?.pages || 1);
+        setRowsStatus('ready');
       })
       .catch((e) => {
-        if (active) error(e);
+        if (controller.signal.aborted) return;
+        setListError(failure(e));
+        setRowsStatus('error');
+        sessionError(e, onSessionEnded);
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [own, classId, page, attempt]);
   async function search(event: FormEvent) {
     event.preventDefault();
@@ -100,24 +109,35 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       setMessage('Informe pelo menos dois caracteres para buscar.');
       return;
     }
-    setBusy(true);
+    searchRequest.current?.abort();
+    const controller = new AbortController();
+    searchRequest.current = controller;
+    setSearching(true);
     try {
       const items = await catalog<Student>(
         `/turmas/${classId}/estudantes?q=${encodeURIComponent(query.trim())}`,
+        controller.signal,
       );
+      if (controller.signal.aborted) return;
       setStudents(items);
       if (!items.length) setMessage('Cadastro de estudante não encontrado!');
     } catch (e) {
-      error(e);
+      if (!controller.signal.aborted) error(e);
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setSearching(false);
     }
   }
   async function add(id?: number) {
     if (busy) return;
-    setBusy(true);
     setMessage('');
     setSuccess('');
+    if (own && !/^[A-Za-z0-9]{24}$/.test(code)) {
+      setCodeError('Informe os 24 caracteres do código.');
+      document.getElementById('codigo-inscricao')?.focus();
+      return;
+    }
+    setCodeError('');
+    setBusy(true);
     try {
       const r = await api.request<Enrollment>(
         own ? '/matriculas/autoinscricao' : `/turmas/${classId}/matriculas`,
@@ -127,11 +147,21 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
         },
         true,
       );
-      setSuccess(r.body.message || 'Estudante matriculado com sucesso!');
+      const confirmation = r.body.message || 'Estudante matriculado com sucesso!';
+      setSuccess(
+        r.body.data.notificacao === 'enviada'
+          ? confirmation
+          : `${confirmation} O e-mail de confirmação ficou pendente.`,
+      );
       setAttempt(attempt + 1);
       setCode('');
+      setCandidate(null);
     } catch (e) {
-      error(e);
+      if (own && e instanceof ApiError && e.code === 'CODIGO_INVALIDO') {
+        setCodeError(e.message);
+      } else {
+        error(e);
+      }
     } finally {
       setBusy(false);
     }
@@ -180,7 +210,6 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">VÍNCULOS ACADÊMICOS</span>
         <h1>Matrículas</h1>
         <p>
           {own
@@ -194,6 +223,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       ) : own ? (
         <form
           className="academic-box"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void add();
@@ -205,11 +235,25 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
             <input
               id="codigo-inscricao"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              maxLength={24}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/[^A-Za-z0-9]/g, ''));
+                setCodeError('');
+              }}
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={!!codeError}
+              aria-describedby={codeError ? 'codigo-ajuda codigo-erro' : 'codigo-ajuda'}
               required
             />
+            <small id="codigo-ajuda">
+              24 letras ou números. Use o código enviado pelo professor.
+            </small>
+            {codeError && (
+              <small id="codigo-erro" className="field-error" role="alert">
+                {codeError}
+              </small>
+            )}
           </div>
           <div className="academic-actions">
             <button className="primary" disabled={busy}>
@@ -225,7 +269,10 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
               id="turma-matriculas"
               value={classId}
               onChange={(e) => {
+                searchRequest.current?.abort();
+                setSearching(false);
                 setClassId(e.target.value);
+                setRowsStatus('loading');
                 setPage(1);
                 setStudents([]);
                 setMessage('');
@@ -255,8 +302,8 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
                 />
               </div>
               <div className="academic-actions">
-                <button className="secondary" disabled={busy}>
-                  Buscar estudante
+                <button className="secondary" disabled={busy || searching}>
+                  {searching ? 'Buscando…' : 'Buscar estudante'}
                 </button>
               </div>
               {students.map((s) => (
@@ -267,7 +314,10 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => add(s.id_estudante)}
+                    onClick={() => {
+                      setMessage('');
+                      setCandidate(s);
+                    }}
                   >
                     Matricular {s.nome}
                   </button>
@@ -286,25 +336,70 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       {(own || classId) && (
         <>
           <h2>{own ? 'Minhas turmas' : 'Estudantes matriculados'}</h2>
-          {!rows.length && <p className="academic-empty">Nenhuma matrícula ativa encontrada.</p>}
+          {rowsStatus === 'loading' && <p role="status">Carregando matrículas…</p>}
+          {rowsStatus === 'error' && (
+            <Notice message={listError}>
+              <button type="button" className="text-button" onClick={() => setAttempt(attempt + 1)}>
+                Tentar novamente
+              </button>
+            </Notice>
+          )}
+          {rowsStatus === 'ready' && !rows.length && (
+            <p className="academic-empty">Nenhuma matrícula ativa encontrada.</p>
+          )}
           <div className="academic-list">
-            {rows.map((row) => (
-              <article className="academic-box" key={row.id_matricula}>
-                <h2>{own ? row.codigo_turma : row.nome}</h2>
-                <p className="academic-meta">
-                  {row.periodo_letivo} · TCC {row.nivel_turma} · Matrícula {row.matricula}
-                  {!row.turma_ativa ? ' · Turma inativa' : ''}
-                </p>
-                {!own && (
-                  <button className="secondary" disabled={busy} onClick={() => prepareRemove(row)}>
-                    Remover {row.nome}
-                  </button>
-                )}
-              </article>
-            ))}
+            {rowsStatus === 'ready' &&
+              rows.map((row) => (
+                <article className="academic-box" key={row.id_matricula}>
+                  <h2>{own ? row.codigo_turma : row.nome}</h2>
+                  <p className="academic-meta">
+                    {row.periodo_letivo} · TCC {row.nivel_turma} · Matrícula {row.matricula}
+                    {!row.turma_ativa ? ' · Turma inativa' : ''}
+                  </p>
+                  {!own && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => prepareRemove(row)}
+                    >
+                      Remover {row.nome}
+                    </button>
+                  )}
+                </article>
+              ))}
           </div>
-          <Pager page={page} pages={pages} onChange={setPage} />
+          {rowsStatus === 'ready' && <Pager page={page} pages={pages} onChange={setPage} />}
         </>
+      )}
+      {candidate && (
+        <ConfirmDialog title="Confirmar matrícula" onClose={() => !busy && setCandidate(null)}>
+          <p>
+            Matricular <strong>{candidate.nome}</strong> ({candidate.matricula}) na turma{' '}
+            <strong>
+              {classes.find((item) => String(item.id_turma) === classId)?.codigo_turma}
+            </strong>
+            ?
+          </p>
+          {message && <Notice message={message} />}
+          <div className="dialog-actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => setCandidate(null)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() => add(candidate.id_estudante)}
+            >
+              Confirmar matrícula
+            </button>
+          </div>
+        </ConfirmDialog>
       )}
       {removal && (
         <ConfirmDialog

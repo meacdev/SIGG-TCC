@@ -252,14 +252,11 @@
   background: #f1f5ee;
   border-radius: 6px;
 }
-.defense-management button:not(.primary) {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid #83917f;
-  border-radius: 6px;
-  background: white;
-  color: inherit;
-  font: inherit;
+.defense-management :is(.official-rubric, .defense-mode-content) {
+  font-family: var(--heading-font);
+}
+.defense-mode-content :is(button, input, select, textarea) {
+  font-family: var(--body-font);
 }
 .defense-management button[aria-pressed='true'] {
   border-color: #315d42;

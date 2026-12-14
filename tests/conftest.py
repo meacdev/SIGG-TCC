@@ -89,7 +89,7 @@ def signup(client, password):
     def register(**overrides):
         payload = {
             "nome_usuario": "Professor Teste",
-            "email_usuario": f"{uuid4().hex}@example.com",
+            "email_usuario": f"{uuid4().hex}@uea.edu.br",
             "senha": password,
             "titulacao_professor": "mestre",
         }

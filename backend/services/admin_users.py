@@ -68,7 +68,6 @@ CREATE_FIELDS = {
 UPDATE_FIELDS = CREATE_FIELDS - {"tipo_cadastro"}
 STUDENT_FIELDS = {"matricula_estudante", "id_curso"}
 TEACHER_FIELDS = {"tipo_professor", "titulacao_professor", "instituicao_origem_professor"}
-INSTITUTIONAL_DOMAIN = "uea.edu.br"
 STATUS_FIELDS = {"ativo_usuario", "justificativa"}
 GRANT_FIELDS = {
     "codigo_perfil",
@@ -125,8 +124,8 @@ def formatted(field, parser, *args):
 
 def require_institutional(address):
     """UC14 attribute 3: only external teachers may use a non-institutional address."""
-    if not address.endswith(f"@{INSTITUTIONAL_DOMAIN}"):
-        fail(422, 3, {"email_usuario": f"Use um e-mail @{INSTITUTIONAL_DOMAIN}."})
+    if not v.institutional_email(address):
+        fail(422, 3, {"email_usuario": f"Use um e-mail @{v.INSTITUTIONAL_DOMAIN}."})
 
 
 def reject_fields(data, names):
@@ -537,7 +536,9 @@ def update_user(user_id, data):
     pending_email = None
     if "nome_usuario" in data:
         require_fields(data, ("nome_usuario",))
-        changes["nome_usuario"] = formatted("nome_usuario", v.name, data["nome_usuario"])
+        changes["nome_usuario"] = formatted(
+            "nome_usuario", v.name, data["nome_usuario"], "nome_usuario", user.nome_usuario
+        )
     if "cpf_usuario" in data:
         changes["cpf_usuario"] = formatted("cpf_usuario", v.cpf, data["cpf_usuario"])
     if "telefone_usuario" in data:

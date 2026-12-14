@@ -1,5 +1,5 @@
 from flask import Blueprint, current_app, g, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend import official_rubric as official
@@ -19,6 +19,7 @@ from backend.errors import APIError
 from backend.models import Professor, Usuario
 from backend.routes.documents import pdf_response
 from backend.security import authenticated
+from backend.serialization import resource_response
 from backend.services import classes, pdf_storage
 from backend.services import defense_management as management
 
@@ -100,7 +101,7 @@ def schedule_detail(class_id, identifier):
         raise APIError(404, "BANCA_AUSENTE", "Banca não encontrada nesta turma.")
     if item.situacao_banca != "agendada" or item.snapshot_avaliacao_banca is not None:
         raise APIError(409, "BANCA_BLOQUEADA", "A banca possui avaliações ou não está agendada.")
-    return jsonify(data=management.schedule_json(item))
+    return resource_response(item, management.schedule_json(item))
 
 
 @bp.get("/turmas/<int:class_id>/avaliadores")
@@ -114,12 +115,18 @@ def examiners(class_id):
         .where(Professor.ativo_professor.is_(True), Usuario.ativo_usuario.is_(True))
     )
     if term:
-        query = query.where(Usuario.nome_usuario.icontains(term, autoescape=True))
+        query = query.where(
+            or_(
+                Usuario.nome_usuario.icontains(term, autoescape=True),
+                Usuario.email_usuario.icontains(term, autoescape=True),
+            )
+        )
     return jsonify(
         data=[
             {
                 "id": p.id_professor,
                 "nome": p.usuario.nome_usuario,
+                "email": p.usuario.email_usuario,
                 "tipo": p.tipo_professor,
                 "titulacao": p.titulacao_professor,
                 "instituicao": p.instituicao_origem_professor,
@@ -169,7 +176,7 @@ def availability(class_id):
 def save_schedule(class_id, identifier=None):
     payload = v.body(SCHEDULE_FIELDS, SCHEDULE_FIELDS - {"local", "url"})
     try:
-        data, sent = management.schedule(class_id, payload, identifier)
+        item, sent, activations_sent = management.schedule(class_id, payload, identifier)
     except SQLAlchemyError as error:
         current_app.logger.error("Falha ao confirmar agendamento: %s", type(error).__name__)
         raise APIError(
@@ -182,9 +189,15 @@ def save_schedule(class_id, identifier=None):
         if sent
         else "Banca salva. Os avisos pendentes ficaram na fila para nova tentativa."
     )
-    return jsonify(
-        data=data, code="UC_07_M01" if sent else "CONVITES_PENDENTES", message=message
-    ), 200 if identifier else 201
+    if not activations_sent:
+        message += " Peça à secretaria para reenviar os convites de ativação que falharam."
+    return resource_response(
+        item,
+        management.schedule_json(item),
+        200 if identifier else 201,
+        "UC_07_M01" if sent and activations_sent else "CONVITES_PENDENTES",
+        message,
+    )
 
 
 @bp.get("/turmas/<int:class_id>/etapas/<int:stage_id>/manuscrito")

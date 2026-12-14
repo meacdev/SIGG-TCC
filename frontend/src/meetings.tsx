@@ -4,6 +4,29 @@ import { hashParam } from './navigation';
 import { Notice } from './components';
 import { catalog, failure, Pager, sessionError, type SessionProps } from './academic';
 
+const meetingDateFormat = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Manaus',
+  dateStyle: 'short',
+});
+
+function formatMeetingDate(value: string) {
+  const digits = value.replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
+function validMeetingDate(value: string) {
+  if (!/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(value)) return false;
+  const [day, month, year] = value.split('/');
+  const iso = `${year}-${month}-${day}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return (
+    year !== '0000' &&
+    Number.isFinite(date.getTime()) &&
+    date.toISOString().slice(0, 10) === iso &&
+    iso <= meetingDateFormat.format(new Date())
+  );
+}
+
 interface Stage {
   id_etapa: number;
   titulo: string;
@@ -122,11 +145,14 @@ export function Meetings({ onSessionEnded }: SessionProps) {
     setMessage('');
     setSuccess('');
     const invalid: Record<string, string> = {};
-    if (!date.trim()) invalid.data_encontro = 'Obrigatório.';
+    if (!date) invalid.data_encontro = 'Informe a data do encontro.';
+    else if (!validMeetingDate(date))
+      invalid.data_encontro = 'Informe uma data válida no formato DD/MM/AAAA, até hoje.';
     if (!summary.trim()) invalid.resumo = 'Obrigatório.';
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      setMessage('Preencha os campos obrigatórios indicados.');
+      setMessage(invalid.data_encontro || 'Preencha os campos obrigatórios indicados.');
+      document.getElementById(invalid.data_encontro ? 'data-encontro' : 'resumo-reuniao')?.focus();
       return;
     }
     setBusy(true);
@@ -160,7 +186,6 @@ export function Meetings({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">HISTÓRICO DA ORIENTAÇÃO</span>
         <h1>Reuniões</h1>
         <p>Registre os encontros e acompanhe os encaminhamentos do trabalho.</p>
       </div>
@@ -203,14 +228,22 @@ export function Meetings({ onSessionEnded }: SessionProps) {
                 <input
                   id="data-encontro"
                   placeholder="DD/MM/AAAA"
-                  maxLength={10}
+                  inputMode="numeric"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => {
+                    setDate(formatMeetingDate(e.target.value));
+                    setErrors(({ data_encontro, ...rest }) => rest);
+                  }}
                   disabled={busy}
                   aria-invalid={!!errors.data_encontro}
-                  aria-describedby={errors.data_encontro ? 'erro-data-encontro' : undefined}
+                  aria-describedby={
+                    errors.data_encontro
+                      ? 'ajuda-data-encontro erro-data-encontro'
+                      : 'ajuda-data-encontro'
+                  }
                   required
                 />
+                <small id="ajuda-data-encontro">Formato DD/MM/AAAA.</small>
                 {errors.data_encontro && (
                   <small className="field-error" id="erro-data-encontro">
                     {errors.data_encontro}
@@ -226,9 +259,14 @@ export function Meetings({ onSessionEnded }: SessionProps) {
                   disabled={busy}
                   maxLength={10000}
                   aria-invalid={!!errors.resumo}
+                  aria-describedby={errors.resumo ? 'erro-resumo-reuniao' : undefined}
                   required
                 />
-                {errors.resumo && <small className="field-error">{errors.resumo}</small>}
+                {errors.resumo && (
+                  <small id="erro-resumo-reuniao" className="field-error">
+                    {errors.resumo}
+                  </small>
+                )}
               </div>
               <p className="academic-hint">
                 A ata será preservada no histórico. Estudante e orientador recebem uma notificação

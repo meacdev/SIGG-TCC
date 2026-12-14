@@ -48,7 +48,10 @@ def enqueue(banca, recipients, changed):
                 "Agendamento de defesa de TCC",
                 body
                 if user.hash_senha_usuario
-                else (f"{body} No primeiro acesso, use a opção Recuperar senha com este e-mail."),
+                else (
+                    f"{body} No primeiro acesso, use o convite de ativação enviado separadamente. "
+                    "Se precisar de um novo link, procure a secretaria."
+                ),
                 f"{kind}:{banca.id_banca}:{banca.versao_banca}:{user.id_usuario}",
                 id_banca=banca.id_banca,
                 anexo_ics_notificacao=attachment,

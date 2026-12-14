@@ -1,5 +1,7 @@
 :root {
-  font-family: 'Segoe UI', Arial, sans-serif;
+  --heading-font: Georgia, 'Times New Roman', serif;
+  --body-font: 'Segoe UI', Arial, sans-serif;
+  font-family: var(--body-font);
   color: #20392f;
   background: #fbfcfa;
   font-synthesis: none;
@@ -293,11 +295,12 @@ main {
   padding: 34px clamp(16px, 3.5vw, 48px) 30px;
   outline: none;
 }
-.main-wide > section:not([class]) {
+.main-wide > section {
   max-width: 1120px;
+  margin-inline: 0;
 }
-.main-wide .profile-section {
-  margin: 0;
+.main-wide > .profile-section {
+  max-width: 720px;
 }
 /* ---------- Cabeçalho das telas ---------- */
 .eyebrow {
@@ -328,7 +331,7 @@ main {
 .page-intro h1,
 .page-intro h2,
 .receipt h1 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--heading-font);
   font-size: 36px;
   line-height: 1.2;
   letter-spacing: -1.1px;

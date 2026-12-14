@@ -16,7 +16,7 @@ def student(client, password, login):
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Estudante Teste",
-            "email_usuario": "estudante@example.com",
+            "email_usuario": "estudante@uea.edu.br",
             "senha": password,
             "tipo_cadastro": "estudante",
             "id_curso": 1,
@@ -44,6 +44,9 @@ def test_enroll_search_duplicate_remove_history_and_reenroll(
         base + "/matriculas", headers=headers, json={"id_estudante": student["id_usuario"]}
     )
     assert response.status_code == 201, response.json
+    assert response.json["data"]["notificacao"] == "enviada"
+    assert app.outbox[0][0] == student["email_usuario"]
+    assert "Confirmação de matrícula" in app.outbox[0][1]
     identifier = response.json["data"]["id_matricula"]
     assert (
         client.post(
@@ -70,7 +73,7 @@ def test_enroll_search_duplicate_remove_history_and_reenroll(
     removed = client.delete(removal, headers=version, json=payload)
     assert removed.status_code == 200, removed.json
     assert removed.json["data"]["notificacao"] == "enviada"
-    assert len(app.outbox) == 1
+    assert len(app.outbox) == 2
     assert client.get("/api/v1/minhas-matriculas", headers=student["headers"]).json["data"] == []
     enrolled = client.post(
         base + "/matriculas", headers=headers, json={"id_estudante": student["id_usuario"]}
@@ -80,7 +83,7 @@ def test_enroll_search_duplicate_remove_history_and_reenroll(
     with app.app_context():
         assert db.session.query(Matricula).count() == 1
         academic_mail.deliver()
-    assert len(app.outbox) == 1
+    assert len(app.outbox) == 3
 
 
 def test_self_enrollment_scope_expiry_and_rotation(
@@ -96,7 +99,7 @@ def test_self_enrollment_scope_expiry_and_rotation(
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Outro estudante",
-            "email_usuario": "outro@example.com",
+            "email_usuario": "outro@uea.edu.br",
             "senha": "Senha de teste UC04 123",
             "tipo_cadastro": "estudante",
             "id_curso": 2,
@@ -129,10 +132,11 @@ def test_self_enrollment_scope_expiry_and_rotation(
         client.post(base, headers=student["headers"], json={"codigo_acesso": code}).status_code
         == 422
     )
-    assert (
-        client.post(base, headers=student["headers"], json={"codigo_acesso": new}).status_code
-        == 201
-    )
+    confirm = client.post(base, headers=student["headers"], json={"codigo_acesso": new})
+    assert confirm.status_code == 201
+    assert confirm.json["data"]["notificacao"] == "enviada"
+    assert len(app.outbox) == 1
+    assert app.outbox[0][0] == student["email_usuario"]
 
 
 def test_failed_email_is_persisted_and_retried(app, client, created_class, teacher, student):
@@ -160,7 +164,11 @@ def test_failed_email_is_persisted_and_retried(app, client, created_class, teach
     app.config["MAIL_SENDER"] = lambda *args: app.outbox.append(args)
     with app.app_context():
         academic_mail.deliver()
-        item = db.session.scalar(select(NotificacaoAcademica))
+        item = db.session.scalar(
+            select(NotificacaoAcademica).where(
+                NotificacaoAcademica.tipo_notificacao == "remocao_matricula"
+            )
+        )
         assert item.situacao_notificacao == "enviada"
         assert item.tentativas_notificacao == 2
-    assert len(app.outbox) == 1
+    assert len(app.outbox) == 2

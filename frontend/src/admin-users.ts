@@ -1,5 +1,14 @@
 import type { Title } from './types';
-import { digits, formatCpf, validCpf, validEmail, validPhone } from './validation';
+import {
+  digits,
+  formatCpf,
+  institutional,
+  INSTITUTIONAL_DOMAIN,
+  nameIssue,
+  validCpf,
+  validEmail,
+  validPhone,
+} from './validation';
 
 /** UC14 Manter Usuários: contrato de `/admin/usuarios` (ver docs/UC14.md). */
 export type Situation = 'ativo' | 'pendente' | 'inativo';
@@ -55,8 +64,6 @@ export interface Blocker {
   id: number;
   descricao: string;
 }
-
-export const INSTITUTIONAL_DOMAIN = 'uea.edu.br';
 
 export const SITUATION_LABELS: Record<Situation, string> = {
   ativo: 'Ativa',
@@ -149,15 +156,16 @@ export function valuesFrom(user: ManagedUser): UserValues {
 
 const external = (values: UserValues) =>
   values.tipo_cadastro === 'docente' && values.tipo_professor === 'externo';
-export const institutional = (email: string) =>
-  email.trim().toLowerCase().endsWith(`@${INSTITUTIONAL_DOMAIN}`);
 
 /** Espelha as regras do backend para avisar antes do envio; o servidor continua decidindo. */
 export function validateUser(values: UserValues, original?: ManagedUser): UserErrors {
   const errors: UserErrors = {};
   const name = values.nome_usuario.trim();
   if (!name) errors.nome_usuario = 'Obrigatório.';
-  else if (name.length < 3 || name.length > 100) errors.nome_usuario = 'Use de 3 a 100 caracteres.';
+  else {
+    const issue = nameIssue(name, original?.nome_usuario);
+    if (issue) errors.nome_usuario = issue;
+  }
   const email = values.email_usuario.trim().toLowerCase();
   const emailChanged = !original || email !== original.email_usuario;
   const becameInternal =

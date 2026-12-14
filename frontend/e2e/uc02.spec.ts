@@ -8,7 +8,7 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   page,
   request,
 }, testInfo) => {
-  const email = `recuperacao-${crypto.randomUUID()}@example.com`;
+  const email = `recuperacao-${crypto.randomUUID()}@uea.edu.br`;
   expect(
     (
       await request.post('http://127.0.0.1:5001/api/v1/usuarios', {
@@ -75,7 +75,7 @@ test('UC02: conta desconhecida, reenvio, retorno ao login e acessibilidade móve
   await expect(page).toHaveTitle('Recuperar senha · SIGG-TCC');
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('alert')).toContainText('Revise os campos');
-  await page.getByLabel('E-mail', { exact: true }).fill('nao-cadastrado@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('nao-cadastrado@uea.edu.br');
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
   await page.getByLabel('Código de recuperação').fill('A@12');
@@ -99,7 +99,7 @@ test('UC02: conta desconhecida, reenvio, retorno ao login e acessibilidade móve
 
 test('UC02: falha no envio e limite de solicitações mantêm a etapa de e-mail', async ({ page }) => {
   await page.goto('/#/recuperar-senha');
-  await page.getByLabel('E-mail', { exact: true }).fill('docente@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('docente@uea.edu.br');
   await page.route('**/auth/recuperacao-senha', (route) =>
     route.fulfill({
       status: 503,

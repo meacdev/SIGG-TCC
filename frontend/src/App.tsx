@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from './api';
 import { Field, Icon, Notice, Password, inputA11y, type IconName } from './components';
 import type { Course, FieldErrors, FormValues, User } from './types';
-import { PASSWORD_RULE, emptyForm, fromUser, payload, validEmail, validate } from './validation';
+import {
+  contactInput,
+  PASSWORD_RULE,
+  emptyForm,
+  fromUser,
+  payload,
+  validEmail,
+  validate,
+} from './validation';
 import { RecoveryForm } from './RecoveryForm';
 import { Classes } from './classes';
 import { Enrollments } from './enrollments';
@@ -127,7 +135,8 @@ function errorDetails(error: unknown): { message: string; fields: FieldErrors } 
   if (!(error instanceof ApiError))
     return { message: 'Não foi possível concluir a operação. Tente novamente.', fields: {} };
   const fields: FieldErrors = { ...error.fields };
-  if (['UC_01_M03', 'UC_01_M04'].includes(error.code)) fields.email_usuario = error.message;
+  if (['UC_01_M03', 'UC_01_M04', 'UC_01_M05'].includes(error.code))
+    fields.email_usuario = error.message;
   if (error.code === 'SENHA_INVALIDA') fields.senha = error.message;
   if (['CPF_INVALIDO', 'CPF_DUPLICADO'].includes(error.code)) fields.cpf_usuario = error.message;
   if (error.code === 'TELEFONE_INVALIDO') fields.telefone_usuario = error.message;
@@ -469,7 +478,7 @@ function AccountForm({
   }, [student, original, courseAttempt]);
 
   function update(name: keyof FormValues, value: string) {
-    setValues((previous) => ({ ...previous, [name]: value }));
+    setValues((previous) => ({ ...previous, [name]: contactInput(name, value) }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   }
   const field = (name: keyof FormValues, hint = false) => ({
@@ -498,7 +507,7 @@ function AccountForm({
       setMessage(
         Object.values(issues).includes('Informe um endereço de e-mail válido.')
           ? 'Informe um endereço de e-mail válido.'
-          : 'Preencha todos os campos obrigatórios.',
+          : 'Confira os campos destacados.',
       );
       document.getElementById(Object.keys(issues)[0])?.focus();
       return;
@@ -655,7 +664,7 @@ function AccountForm({
                 {...field('nome_usuario')}
                 autoComplete="name"
                 placeholder="Digite seu nome completo"
-                maxLength={200}
+                maxLength={100}
                 required
               />
             </Field>
@@ -666,7 +675,11 @@ function AccountForm({
                 {...field('email_usuario')}
                 type="email"
                 autoComplete="email"
-                placeholder="seu.nome@exemplo.com"
+                placeholder={
+                  values.tipo_professor === 'externo'
+                    ? 'seu.nome@exemplo.com'
+                    : 'seu.nome@uea.edu.br'
+                }
                 maxLength={254}
                 required
               />
