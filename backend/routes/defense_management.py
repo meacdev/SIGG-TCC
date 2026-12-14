@@ -1,5 +1,5 @@
 from flask import Blueprint, current_app, g, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend import official_rubric as official
@@ -115,12 +115,18 @@ def examiners(class_id):
         .where(Professor.ativo_professor.is_(True), Usuario.ativo_usuario.is_(True))
     )
     if term:
-        query = query.where(Usuario.nome_usuario.icontains(term, autoescape=True))
+        query = query.where(
+            or_(
+                Usuario.nome_usuario.icontains(term, autoescape=True),
+                Usuario.email_usuario.icontains(term, autoescape=True),
+            )
+        )
     return jsonify(
         data=[
             {
                 "id": p.id_professor,
                 "nome": p.usuario.nome_usuario,
+                "email": p.usuario.email_usuario,
                 "tipo": p.tipo_professor,
                 "titulacao": p.titulacao_professor,
                 "instituicao": p.instituicao_origem_professor,

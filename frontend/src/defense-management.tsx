@@ -19,6 +19,7 @@ type Work = {
 type Person = {
   id: number;
   nome: string;
+  email?: string;
   tipo: string;
   titulacao: string;
   instituicao: string | null;
@@ -506,7 +507,7 @@ export function DefenseManagement({
                   </label>
                 )}
                 <label className="field" htmlFor="examiner-search">
-                  Buscar avaliador pelo nome
+                  Buscar avaliador por nome ou e-mail
                   <input
                     id="examiner-search"
                     type="search"
@@ -537,6 +538,7 @@ export function DefenseManagement({
                       .map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.nome} · {p.titulacao}
+                          {p.email ? ` · ${p.email}` : ''}
                           {p.instituicao ? ` · ${p.instituicao}` : ''}
                         </option>
                       ))}
