@@ -97,12 +97,22 @@ export function fromUser(user: User): FormValues {
   };
 }
 
+export function nameIssue(value: string, previous?: string) {
+  const name = value.trim();
+  if (name.length < 3 || name.length > 100) return 'Use de 3 a 100 caracteres.';
+  if (name !== previous && (!/\p{L}/u.test(name) || /\p{N}/u.test(name)))
+    return 'Use um nome com letras e sem números.';
+  return '';
+}
+
 export function validate(values: FormValues, original?: User): FieldErrors {
   const errors: FieldErrors = {};
   // RF20.1.1 / ck_usuario_nome: 3 to 100 characters.
   if (!values.nome_usuario.trim()) errors.nome_usuario = 'Informe seu nome completo.';
-  else if (values.nome_usuario.trim().length < 3 || values.nome_usuario.trim().length > 100)
-    errors.nome_usuario = 'Use de 3 a 100 caracteres.';
+  else {
+    const issue = nameIssue(values.nome_usuario, original?.nome_usuario);
+    if (issue) errors.nome_usuario = issue;
+  }
   if (!values.email_usuario.trim()) errors.email_usuario = 'Informe seu e-mail.';
   else if (!validEmail(values.email_usuario) || values.email_usuario.trim().length > 254)
     errors.email_usuario = 'Informe um endereço de e-mail válido.';

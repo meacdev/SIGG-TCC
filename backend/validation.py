@@ -155,9 +155,19 @@ def lattes(value):
     return value
 
 
-def name(value, field="nome_usuario"):
-    """RF20.1.1 and ck_usuario_nome: 3 to 100 characters."""
-    return text(value, field, 100, 3)
+def name(value, field="nome_usuario", previous=None):
+    """Apply the current rule without forcing a rename when editing a legacy account."""
+    name = text(value, field, 100, 3)
+    if name != previous and (
+        not any(c.isalpha() for c in name) or any(c.isnumeric() for c in name)
+    ):
+        raise APIError(
+            422,
+            "NOME_INVALIDO",
+            "Informe um nome sem números.",
+            {field: "Use um nome com letras e sem números."},
+        )
+    return name
 
 
 def period(value):

@@ -664,7 +664,7 @@ function AccountForm({
                 {...field('nome_usuario')}
                 autoComplete="name"
                 placeholder="Digite seu nome completo"
-                maxLength={200}
+                maxLength={100}
                 required
               />
             </Field>

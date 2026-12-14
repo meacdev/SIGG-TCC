@@ -536,7 +536,9 @@ def update_user(user_id, data):
     pending_email = None
     if "nome_usuario" in data:
         require_fields(data, ("nome_usuario",))
-        changes["nome_usuario"] = formatted("nome_usuario", v.name, data["nome_usuario"])
+        changes["nome_usuario"] = formatted(
+            "nome_usuario", v.name, data["nome_usuario"], "nome_usuario", user.nome_usuario
+        )
     if "cpf_usuario" in data:
         changes["cpf_usuario"] = formatted("cpf_usuario", v.cpf, data["cpf_usuario"])
     if "telefone_usuario" in data:

@@ -4,6 +4,7 @@ import {
   formatCpf,
   institutional,
   INSTITUTIONAL_DOMAIN,
+  nameIssue,
   validCpf,
   validEmail,
   validPhone,
@@ -161,7 +162,10 @@ export function validateUser(values: UserValues, original?: ManagedUser): UserEr
   const errors: UserErrors = {};
   const name = values.nome_usuario.trim();
   if (!name) errors.nome_usuario = 'Obrigatório.';
-  else if (name.length < 3 || name.length > 100) errors.nome_usuario = 'Use de 3 a 100 caracteres.';
+  else {
+    const issue = nameIssue(name, original?.nome_usuario);
+    if (issue) errors.nome_usuario = issue;
+  }
   const email = values.email_usuario.trim().toLowerCase();
   const emailChanged = !original || email !== original.email_usuario;
   const becameInternal =

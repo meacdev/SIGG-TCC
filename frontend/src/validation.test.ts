@@ -14,13 +14,20 @@ const teacher: FormValues = {
   ...emptyForm,
   tipo_cadastro: 'professor',
   nome_usuario: ' Maria Silva ',
-  email_usuario: ' Maria@Example.com ',
+  email_usuario: ' Maria@UEA.edu.br ',
   senha: 'Senha de teste 123',
   confirmacao_senha: 'Senha de teste 123',
   titulacao_professor: 'Mestre',
 };
 
 describe('regras do cadastro', () => {
+  it('rejeita números e aceita letras acentuadas e sinais usuais nos nomes', () => {
+    expect(validate({ ...teacher, nome_usuario: 'Ana 123' }).nome_usuario).toBeDefined();
+    expect(
+      validate({ ...teacher, nome_usuario: 'Ana D’Ávila-Silva' }).nome_usuario,
+    ).toBeUndefined();
+  });
+
   it('aceita professor sem áreas, Lattes ou instituição', () => {
     expect(validate(teacher)).toEqual({});
     expect(payload(teacher)).toMatchObject({

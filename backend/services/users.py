@@ -233,7 +233,7 @@ def update_profile(user, data):
         user.email_usuario = address
         revoke_sessions(user.id_usuario)
     if "nome_usuario" in data:
-        name = v.name(data["nome_usuario"])
+        name = v.name(data["nome_usuario"], previous=user.nome_usuario)
         changes["nome_usuario"] = (user.nome_usuario, name)
         user.nome_usuario = name
     if "cpf_usuario" in data:
