@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { subjects } from './final-deposit';
 import { closedTitle, type ClosedLink } from './orientations';
 import { reportPath } from './reports';
 
@@ -10,12 +9,6 @@ describe('RF18 · endereço do relatório', () => {
     expect(reportPath('modalidades', { ...none, periodo: '2026/2' }, 'pdf')).toBe(
       '/relatorios/modalidades?periodo=2026%2F2&formato=pdf',
     );
-  });
-});
-
-describe('RF15 · assuntos da ficha catalográfica', () => {
-  it('separa por vírgula, sem vazios nem repetições', () => {
-    expect(subjects(' Software, , Gestão ,Software')).toEqual(['Software', 'Gestão']);
   });
 });
 

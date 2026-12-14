@@ -166,18 +166,3 @@ class EntregaFinal(db.Model):
     arquivo = db.relationship(ArquivoPDF)
     etapa = db.relationship("Etapa")
     validador = db.relationship("Professor")
-
-
-class SolicitacaoFicha(db.Model):
-    """Solicitação de ficha catalográfica; a emissão pela biblioteca está fora do sistema."""
-
-    __tablename__ = "solicitacao_ficha_catalografica"
-    id_solicitacao_ficha = db.Column(ID, primary_key=True)
-    id_etapa_trabalho = db.Column(
-        ID, db.ForeignKey("etapa_trabalho.id_etapa_trabalho"), nullable=False, unique=True
-    )
-    numero_folhas_solicitacao_ficha = db.Column(db.Integer, nullable=False)
-    assuntos_solicitacao_ficha = db.Column(db.JSON, nullable=False)
-    id_usuario_registro = db.Column(ID, db.ForeignKey("usuario.id_usuario"), nullable=False)
-    data_registro_solicitacao_ficha = db.Column(UTCDateTime, nullable=False, default=utcnow)
-    data_atualizacao_solicitacao_ficha = db.Column(UTCDateTime, nullable=False, default=utcnow)

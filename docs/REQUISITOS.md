@@ -47,7 +47,7 @@ Esta entrega considera o levantamento completo de requisitos, a planilha de RNFs
 | RF12 | Notas; avaliacao, nota_criterio | Implementado na branch UC09; integração posterior com develop e esta sequência |
 | RF13 | Documentos; documento_oficial, ata_defesa, declaracao_banca | Implementado na branch UC10; integração posterior e homologação institucional dos modelos |
 | RF14 | Correções; solicitacao_correcao, entrega_correcao | Implementado na branch UC11; integração posterior |
-| RF15 | Entrega final; arquivo_pdf, entrega_final | Implementado: solicitação de ficha catalográfica, PDF até 50 MB versionado e aceite do professor da disciplina. Ver `RF05-RF15-RF18.md` |
+| RF15 | Entrega final; arquivo_pdf, entrega_final | Implementado: PDF único de até 50 MB, versionado, e aceite do professor da disciplina. Ver `RF05-RF15-RF18.md` |
 | RF16 | Agenda pública; banca e relacionamentos | Futuro; projetar respostas públicas sem dados privados |
 | RF17 | Mural; publicacao_trabalho, palavra_chave | Retirado do escopo por decisão da equipe (14/12/2026) |
 | RF18 | Relatórios e indicadores | Implementado: cinco relatórios com filtros por período, curso e docente e exportação PDF/CSV. Ver `RF05-RF15-RF18.md` |

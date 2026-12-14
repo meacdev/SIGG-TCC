@@ -1,4 +1,4 @@
-"""RF15: solicitação de ficha, entrega definitiva e aceite do professor da disciplina."""
+"""RF15: entrega definitiva e aceite do professor da disciplina."""
 
 from io import BytesIO
 
@@ -78,21 +78,8 @@ def test_deposit_waits_for_released_minutes(app, client, student, teacher, depos
     assert len(ready["componentes"]) == 5
 
 
-def test_ficha_return_and_acceptance_conclude_the_work(app, client, student, teacher, deposit):
+def test_return_and_acceptance_conclude_the_work(app, client, student, teacher, deposit):
     release_minutes(app, deposit, teacher["id_usuario"])
-    ficha = {"numero_folhas": 64, "assuntos": ["Gestão de TCC", "Software"]}
-    created = client.put(MINE + "/ficha", headers=student["headers"], json=ficha)
-    assert created.status_code == 201, created.json
-    updated = client.put(
-        MINE + "/ficha", headers=student["headers"], json={**ficha, "numero_folhas": 70}
-    )
-    assert updated.status_code == 200
-    assert updated.json["data"]["ficha"]["numero_folhas"] == 70
-    for invalid in ({**ficha, "assuntos": []}, {**ficha, "numero_folhas": 0}):
-        assert (
-            client.put(MINE + "/ficha", headers=student["headers"], json=invalid).status_code == 422
-        )
-
     refused = send(client, student, confirmed="false")
     assert refused.json["error"]["code"] == "COMPONENTES_NAO_CONFIRMADOS"
     assert send(client, student, content=b"texto").json["error"]["code"] == "PDF_INVALIDO"
@@ -108,7 +95,6 @@ def test_ficha_return_and_acceptance_conclude_the_work(app, client, student, tea
 
     listing = client.get(deposit["staff"], headers=teacher["headers"]).json["data"]
     assert [item["situacao"] for item in listing] == ["pendente"]
-    assert listing[0]["ficha"]["assuntos"] == ["Gestão de TCC", "Software"]
 
     def decide(**data):
         return client.post(
@@ -138,10 +124,6 @@ def test_ficha_return_and_acceptance_conclude_the_work(app, client, student, tea
     assert data["situacao"] == "aceita" and data["nota_liberada"] is True
     assert data["defesa"]["media_final"] == "7.50"
     assert send(client, student).json["error"]["code"] == "ENTREGA_ACEITA"
-    assert (
-        client.put(MINE + "/ficha", headers=student["headers"], json=ficha).json["error"]["code"]
-        == "ENTREGA_ACEITA"
-    )
     with app.app_context():
         work = db.session.get(TrabalhoTcc, deposit["id_trabalho_tcc"])
         assert work.situacao_trabalho_tcc == "concluido"
@@ -154,7 +136,7 @@ def test_ficha_return_and_acceptance_conclude_the_work(app, client, student, tea
             )
         ] == ["rejeitada", "aceita"]
         actions = set(db.session.scalars(select(Auditoria.acao_auditoria)))
-        assert {"solicitacao_ficha", "entrega_final_enviada", "parecer_entrega_final"} <= actions
+        assert {"entrega_final_enviada", "parecer_entrega_final"} <= actions
 
 
 def test_access_to_final_deposit(app, client, student, teacher, deposit, signup, login):

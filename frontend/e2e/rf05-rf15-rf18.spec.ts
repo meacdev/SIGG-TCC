@@ -88,10 +88,7 @@ test('RF05: o docente substituído não aceita o convite e vê que o estudante m
   await invited.context().close();
 });
 
-test('RF15: ficha, devolução, reenvio e aceite da entrega definitiva', async ({
-  page,
-  request,
-}) => {
+test('RF15: devolução, reenvio e aceite da entrega definitiva', async ({ page, request }) => {
   await page.goto('/#/entrar');
   const file = { name: 'tcc-final.pdf', mimeType: 'application/pdf', buffer: await page.pdf() };
   const titulo = 'Painel de indicadores para a gestão de TCC';
@@ -140,20 +137,15 @@ test('RF15: ficha, devolução, reenvio e aceite da entrega definitiva', async (
 
   await login(page, 'correcoes@uea.edu.br');
   await page.getByRole('link', { name: 'Atas e correções', exact: true }).click();
-  const ficha = page.getByRole('form', { name: 'Solicitação de ficha catalográfica', exact: true });
-  await ficha.getByLabel('Assuntos (até 5, separados por vírgula)', { exact: true }).fill('Gestão');
-  await ficha.getByRole('button', { name: 'Registrar solicitação de ficha', exact: true }).click();
-  await expect(ficha.getByRole('alert')).toContainText('Informe o número de folhas');
-  await ficha.getByLabel('Número de folhas', { exact: true }).fill('82');
-  await ficha.getByRole('button', { name: 'Registrar solicitação de ficha', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Solicitação de ficha catalográfica');
+  await expect(
+    page.getByRole('form', { name: 'Enviar versão definitiva', exact: true }),
+  ).toBeVisible();
   await accessible(page, 'rf15-estudante');
   await enviar('1');
   await page.getByRole('button', { name: 'Sair da conta' }).click();
 
   await login(page, 'professora@uea.edu.br');
   await conferir();
-  await expect(page.getByText('82 folhas · Gestão', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: /Devolver para ajustes/ }).check();
   await registrar.click();
   await expect(page.getByRole('alert')).toContainText('Descreva o que o estudante precisa ajustar');

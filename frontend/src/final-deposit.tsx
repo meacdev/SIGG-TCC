@@ -33,16 +33,14 @@ interface Deposit {
   id_etapa: number;
   situacao: DepositStatus;
   componentes: string[];
-  trabalho: { titulo: string; codigo_turma: string; palavras_chave: string[] };
+  trabalho: { titulo: string; codigo_turma: string };
   estudante: { nome: string; matricula: string };
   orientador: string | null;
   defesa: { data_inicio: string; resultado: string; media_final: string | null };
   ata_liberada: boolean;
   nota_liberada: boolean;
-  ficha: { numero_folhas: number; assuntos: string[]; data_atualizacao: string } | null;
   entregas: Delivery[];
   pode_enviar: boolean;
-  pode_solicitar_ficha: boolean;
 }
 
 const STATUS: Record<DepositStatus, [string, string]> = {
@@ -60,16 +58,6 @@ const RESULTS: Record<string, string> = {
 function DepositTag({ status }: { status: DepositStatus }) {
   return <span className={`status-tag ${STATUS[status][1]}`}>{STATUS[status][0]}</span>;
 }
-
-/** Assuntos separados por vírgula, sem vazios nem repetições. */
-export const subjects = (value: string) => [
-  ...new Set(
-    value
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean),
-  ),
-];
 
 function DepositFacts({ item, staff = false }: { item: Deposit; staff?: boolean }) {
   return (
@@ -101,19 +89,6 @@ function DepositFacts({ item, staff = false }: { item: Deposit; staff?: boolean 
         <div>
           <dt>Ata assinada</dt>
           <dd>{item.ata_liberada ? 'Liberada ao estudante' : 'Ainda não liberada'}</dd>
-        </div>
-        <div>
-          <dt>Ficha catalográfica</dt>
-          <dd>
-            {item.ficha
-              ? `Solicitada em ${dateTime(item.ficha.data_atualizacao)}`
-              : 'Solicitação não registrada'}
-            {item.ficha && staff && (
-              <small className="cell-note">
-                {item.ficha.numero_folhas} folhas · {item.ficha.assuntos.join(', ')}
-              </small>
-            )}
-          </dd>
         </div>
         <div>
           <dt>Nota final</dt>
@@ -267,9 +242,6 @@ export function StudentFinalDeposit({ onSessionEnded }: SessionProps) {
               foi liberada para lançamento.
             </p>
           )}
-          {item.pode_solicitar_ficha && (
-            <FichaForm item={item} onChanged={changed} onSessionEnded={onSessionEnded} />
-          )}
           {item.pode_enviar && (
             <UploadForm item={item} onChanged={changed} onSessionEnded={onSessionEnded} />
           )}
@@ -285,92 +257,6 @@ type Changed = SessionProps & {
   item: Deposit;
   onChanged: (item: Deposit, message: string) => void;
 };
-
-function FichaForm({ item, onChanged, onSessionEnded }: Changed) {
-  const [pages, setPages] = useState(String(item.ficha?.numero_folhas ?? ''));
-  const [terms, setTerms] = useState(
-    (item.ficha?.assuntos ?? item.trabalho.palavras_chave.slice(0, 5)).join(', '),
-  );
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const invalid: Record<string, string> = {};
-    const list = subjects(terms);
-    if (!/^[0-9]{1,4}$/.test(pages) || Number(pages) < 1 || Number(pages) > 2000)
-      invalid.numero_folhas = 'Informe o número de folhas, de 1 a 2000.';
-    if (!list.length || list.length > 5 || list.some((term) => term.length > 100))
-      invalid.assuntos = 'Informe de 1 a 5 assuntos separados por vírgula.';
-    setErrors(invalid);
-    setMessage(Object.values(invalid)[0] || '');
-    if (Object.keys(invalid).length) return;
-    setBusy(true);
-    try {
-      const r = await api.request<Deposit>(
-        '/minha-entrega-final/ficha',
-        { method: 'PUT', body: JSON.stringify({ numero_folhas: Number(pages), assuntos: list }) },
-        true,
-      );
-      onChanged(r.body.data, r.body.message || 'Solicitação registrada.');
-    } catch (e) {
-      setMessage(failure(e));
-      if (e instanceof ApiError) setErrors(e.fields);
-      sessionError(e, onSessionEnded);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form
-      className="document-box"
-      onSubmit={submit}
-      aria-label="Solicitação de ficha catalográfica"
-      noValidate
-    >
-      <h3>Ficha catalográfica</h3>
-      <p className="academic-hint">
-        Registre os dados da solicitação. A ficha é emitida pela biblioteca, fora do SIGG-TCC, e
-        deve ser incluída no arquivo final.
-      </p>
-      {message && <Notice message={message} />}
-      <div className="academic-grid">
-        <AcademicField name="numero_folhas" label="Número de folhas" error={errors.numero_folhas}>
-          <input
-            {...fieldProps('numero_folhas', errors)}
-            inputMode="numeric"
-            value={pages}
-            onChange={(e) => setPages(e.target.value)}
-            maxLength={4}
-            disabled={busy}
-          />
-        </AcademicField>
-        <AcademicField
-          name="assuntos"
-          label="Assuntos (até 5, separados por vírgula)"
-          error={errors.assuntos}
-        >
-          <input
-            {...fieldProps('assuntos', errors)}
-            value={terms}
-            onChange={(e) => setTerms(e.target.value)}
-            maxLength={520}
-            disabled={busy}
-          />
-        </AcademicField>
-      </div>
-      <div className="academic-actions">
-        <button className="secondary" disabled={busy}>
-          {busy
-            ? 'Registrando…'
-            : item.ficha
-              ? 'Atualizar solicitação'
-              : 'Registrar solicitação de ficha'}
-        </button>
-      </div>
-    </form>
-  );
-}
 
 function UploadForm({ item, onChanged, onSessionEnded }: Changed) {
   const [file, setFile] = useState<File | null>(null);
@@ -551,10 +437,7 @@ export function FinalDeliveries({ onSessionEnded }: SessionProps) {
                   <DepositTag status={item.situacao} />
                 </div>
                 <h3>{item.trabalho.titulo}</h3>
-                <small>
-                  {item.entregas.length} versão(ões) enviada(s) ·{' '}
-                  {item.ficha ? 'ficha solicitada' : 'ficha não solicitada'}
-                </small>
+                <small>{item.entregas.length} versão(ões) enviada(s)</small>
                 <button
                   className={item.situacao === 'pendente' ? 'primary' : 'secondary'}
                   aria-label={`${action} de ${item.trabalho.titulo}`}

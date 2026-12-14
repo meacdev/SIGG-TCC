@@ -1,12 +1,11 @@
-"""RF15 · Entrega definitiva do TCC 2 e solicitação de ficha catalográfica.
+"""RF15 · Entrega definitiva do TCC 2.
 
 Fluxo, depois da defesa aprovada e da ata assinada liberada ao estudante (UC10 e UC11):
 
-1. O estudante registra a solicitação da ficha catalográfica (folhas e assuntos). O sistema guarda
-   o pedido; a emissão continua com a biblioteca, sem integração automática.
-2. Envia um único PDF com capa, folha de rosto, ata assinada, ficha e texto corrigido. Cada envio
-   é uma linha nova de ``entrega_final`` e só uma versão aguarda conferência por vez.
-3. O professor da disciplina confere e aceita ou devolve com justificativa. O aceite conclui a
+1. O estudante envia um único PDF com capa, folha de rosto, ata assinada, ficha catalográfica e
+   texto corrigido. Cada envio é uma linha nova de ``entrega_final`` e só uma versão aguarda
+   conferência por vez.
+2. O professor da disciplina confere e aceita ou devolve com justificativa. O aceite conclui a
    etapa e o trabalho e libera a nota final para lançamento.
 
 TCC 1 termina na defesa: só existe entrega definitiva para turmas de nível 2.
@@ -19,7 +18,7 @@ from backend import validation as v
 from backend.audit import audit
 from backend.db import db, utcnow
 from backend.defense_models import Banca, Etapa, Matricula, TrabalhoTcc
-from backend.document_models import EntregaFinal, SolicitacaoFicha
+from backend.document_models import EntregaFinal
 from backend.errors import APIError
 from backend.models import Usuario
 from backend.serialization import iso
@@ -84,14 +83,6 @@ def deliveries(stage):
     )
 
 
-def ficha_for(stage):
-    return db.session.scalar(
-        select(SolicitacaoFicha).where(
-            SolicitacaoFicha.id_etapa_trabalho == stage.id_etapa_trabalho
-        )
-    )
-
-
 def minutes_released(banca, minutes):
     return bool(
         minutes
@@ -121,15 +112,6 @@ def delivery_json(item, version):
     }
 
 
-def ficha_json(item):
-    return {
-        "numero_folhas": item.numero_folhas_solicitacao_ficha,
-        "assuntos": item.assuntos_solicitacao_ficha,
-        "data_registro": iso(item.data_registro_solicitacao_ficha),
-        "data_atualizacao": iso(item.data_atualizacao_solicitacao_ficha),
-    }
-
-
 def stage_json(stage):
     banca = approved_defense(stage)
     work, turma = stage.trabalho, stage.matricula.turma
@@ -137,7 +119,6 @@ def stage_json(stage):
     released = minutes_released(banca, minutes)
     items = deliveries(stage)
     state = situation(items, released)
-    ficha = ficha_for(stage)
     advisors = corrections.advisors(work)
     average = minutes.snapshot_ata_defesa.get("media_final") if minutes else None
     return {
@@ -151,7 +132,6 @@ def stage_json(stage):
             "titulo": work.titulo_trabalho_tcc,
             "modalidade": work.modalidade_trabalho_tcc,
             "codigo_turma": turma.codigo_turma,
-            "palavras_chave": work.palavras_chave_trabalho_tcc,
         },
         "estudante": {
             "nome": work.estudante.usuario.nome_usuario,
@@ -167,10 +147,8 @@ def stage_json(stage):
         # RF15: a nota só é liberada para lançamento depois do aceite da versão definitiva.
         "nota_liberada": state == "aceita",
         "data_conclusao": iso(stage.data_conclusao_etapa_trabalho),
-        "ficha": ficha_json(ficha) if ficha else None,
         "entregas": [delivery_json(item, i + 1) for i, item in enumerate(items)][::-1],
         "pode_enviar": released and state in {"aguardando_envio", "rejeitada"},
-        "pode_solicitar_ficha": state != "aceita",
     }
 
 
@@ -200,43 +178,6 @@ def required_stage():
             "A entrega definitiva é liberada após a aprovação na defesa do TCC 2.",
         )
     return stage
-
-
-def request_ficha(data):
-    stage = required_stage()
-    if any(item.situacao_entrega_final == "aceita" for item in deliveries(stage)):
-        raise APIError(409, "ENTREGA_ACEITA", "A versão definitiva deste trabalho já foi aceita.")
-    pages = v.integer(data.get("numero_folhas"), "numero_folhas", 1, 2000)
-    subjects = data.get("assuntos")
-    if not isinstance(subjects, list) or not 1 <= len(subjects) <= 5:
-        raise APIError(
-            422,
-            "VALIDACAO",
-            "Informe de 1 a 5 assuntos para a ficha catalográfica.",
-            {"assuntos": "Lista de 1 a 5 termos."},
-        )
-    subjects = list(dict.fromkeys(v.text(item, "assuntos", 100) for item in subjects))
-    item = ficha_for(stage)
-    created = item is None
-    if created:
-        item = SolicitacaoFicha(
-            id_etapa_trabalho=stage.id_etapa_trabalho, id_usuario_registro=g.user.id_usuario
-        )
-        db.session.add(item)
-    before = (item.numero_folhas_solicitacao_ficha, item.assuntos_solicitacao_ficha)
-    item.numero_folhas_solicitacao_ficha = pages
-    item.assuntos_solicitacao_ficha = subjects
-    item.data_atualizacao_solicitacao_ficha = utcnow()
-    db.session.flush()
-    audit(
-        g.user.id_usuario,
-        "solicitacao_ficha" if created else "atualizacao_solicitacao_ficha",
-        "solicitacao_ficha_catalografica",
-        item.id_solicitacao_ficha,
-        {"numero_folhas": (before[0], pages), "assuntos": (before[1], subjects)},
-    )
-    db.session.commit()
-    return stage_json(stage), created
 
 
 def submit(content, filename, confirmed):

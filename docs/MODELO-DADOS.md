@@ -59,9 +59,9 @@ Registros antigos de `auditoria` continuam com `entidade_auditoria = 'trabalho'`
 - **Bloqueio de login (RF21.1.3).** Cada senha errada soma 1 em `tentativas_login_usuario`. Na 5ª, `bloqueado_ate_usuario` recebe agora + 15 min e o login responde `423 CONTA_BLOQUEADA`, mesmo com a senha certa, até o prazo acabar. Expirado o prazo, a contagem recomeça; login correto e redefinição de senha zeram contagem e bloqueio. O bloqueio é auditado (`bloqueio_login`).
 - **Política de senha (RF21.1.1).** 8 a 128 caracteres, com ao menos 1 letra maiúscula, 1 número e 1 caractere especial (qualquer caractere que não seja letra ou número, inclusive espaço). Vale para cadastro e redefinição; senhas antigas continuam aceitas no login.
 
-## Migração 015 (RF05 e RF15)
+## Migrações 015 e 016 (RF05 e RF15)
 
-- `solicitacao_ficha_catalografica`: pedido de ficha de cada etapa de TCC 2 (folhas, assuntos e datas).
+- `solicitacao_ficha_catalografica`: criada na 015 e removida na 016. A ficha catalográfica só precisa estar no PDF final.
 - `uq_entrega_final_pendente`: uma única entrega definitiva aguardando conferência por etapa.
 - `ix_orientacao_professor_encerrada`: consulta dos vínculos encerrados de cada docente.
 

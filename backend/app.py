@@ -158,10 +158,6 @@ def create_app(test_config=None):
         db.session.execute(
             text("SELECT professor_disciplina_professor_curso FROM professor_curso LIMIT 0")
         )
-        # Migration 015: final deposit and catalog card request.
-        db.session.execute(
-            text("SELECT id_etapa_trabalho FROM solicitacao_ficha_catalografica LIMIT 0")
-        )
         return jsonify(status="ok")
 
     @app.get("/api/v1/openapi.json")

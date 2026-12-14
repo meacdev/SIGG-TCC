@@ -19,18 +19,6 @@ def mine():
     return jsonify(data=final_deposits.stage_json(stage) if stage else None)
 
 
-@bp.put("/minha-entrega-final/ficha")
-@authenticated()
-def ficha():
-    data = v.body({"numero_folhas", "assuntos"}, {"numero_folhas", "assuntos"})
-    result, created = final_deposits.request_ficha(data)
-    return jsonify(
-        data=result,
-        code="FICHA_SOLICITADA",
-        message="Solicitação de ficha catalográfica registrada.",
-    ), 201 if created else 200
-
-
 @bp.post("/minha-entrega-final/arquivos")
 @authenticated()
 def submit():

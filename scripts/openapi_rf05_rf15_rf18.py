@@ -166,7 +166,6 @@ def extend(paths, schemas, operation, obj, string, identifier):
                     "titulo": string(),
                     "modalidade": string(),
                     "codigo_turma": string(),
-                    "palavras_chave": text_list,
                 }
             ),
             "estudante": obj({"nome": string(), "matricula": string()}),
@@ -184,32 +183,9 @@ def extend(paths, schemas, operation, obj, string, identifier):
                 "description": "true após o aceite: a nota final pode ser lançada.",
             },
             "data_conclusao": moment,
-            "ficha": {
-                "type": ["object", "null"],
-                "properties": {
-                    "numero_folhas": {"type": "integer"},
-                    "assuntos": text_list,
-                    "data_registro": string(format="date-time"),
-                    "data_atualizacao": string(format="date-time"),
-                },
-            },
             "entregas": listing("EntregaFinal"),
             "pode_enviar": boolean,
-            "pode_solicitar_ficha": boolean,
         }
-    )
-    schemas["SolicitacaoFicha"] = obj(
-        {
-            "numero_folhas": {"type": "integer", "minimum": 1, "maximum": 2000},
-            "assuntos": {
-                "type": "array",
-                "items": string(maxLength=100),
-                "minItems": 1,
-                "maxItems": 5,
-            },
-        },
-        ("numero_folhas", "assuntos"),
-        additionalProperties=False,
     )
     schemas["ParecerEntregaFinal"] = obj(
         {
@@ -234,17 +210,6 @@ def extend(paths, schemas, operation, obj, string, identifier):
         {"anyOf": [{"$ref": "#/components/schemas/DepositoFinal"}, {"type": "null"}]},
         description="null enquanto não houver defesa de TCC 2 concluída e aprovada.",
     )
-    operation(
-        mine + "/ficha",
-        "put",
-        "Registrar solicitação de ficha catalográfica",
-        tag,
-        "DepositoFinal",
-        "SolicitacaoFicha",
-        description="201 no primeiro registro; 200 na atualização. Não há envio a terceiros.",
-    )
-    responses = paths[mine + "/ficha"]["put"]["responses"]
-    responses["201"] = responses["200"]
     operation(
         mine + "/arquivos",
         "post",
