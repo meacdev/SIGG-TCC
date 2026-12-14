@@ -59,6 +59,15 @@ const empty = {
   id_coorientador: '',
   palavras_chave: '',
 };
+function validArticleUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return /^https?:\/\//i.test(value.trim()) && !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function Works({ onSessionEnded }: SessionProps) {
   const [own, setOwn] = useState<boolean | null>(null),
     [userId, setUserId] = useState(0),
@@ -155,12 +164,23 @@ export function Works({ onSessionEnded }: SessionProps) {
         invalid.tipo_artigo = 'Informe se o artigo é Publicado ou A Submeter.';
       if (values.tipo_artigo === 'publicado') {
         if (!values.url.trim()) invalid.url = 'Obrigatório para artigo publicado.';
+        else if (!validArticleUrl(values.url))
+          invalid.url = 'Informe uma URL HTTP ou HTTPS válida.';
         if (!values.doi.trim()) invalid.doi = 'Obrigatório para artigo publicado.';
+        else if (!/^10\.[0-9]{4,9}\/\S+$/.test(values.doi.trim()))
+          invalid.doi = 'Informe um DOI válido, no formato 10.xxxx/identificador.';
       }
     }
+    const keywords = values.palavras_chave
+      .split(',')
+      .map((word) => word.trim())
+      .filter(Boolean);
+    if (keywords.length > 10 || keywords.some((word) => word.length > 100))
+      invalid.palavras_chave = 'Informe até 10 palavras-chave de até 100 caracteres cada.';
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      setMessage('Preencha os campos obrigatórios indicados.');
+      setMessage(Object.values(invalid)[0]);
+      document.getElementById(Object.keys(invalid)[0])?.focus();
       return;
     }
     setBusy(true);
@@ -176,10 +196,7 @@ export function Works({ onSessionEnded }: SessionProps) {
             id_matricula: Number(values.id_matricula),
             id_orientador: Number(values.id_orientador),
             id_coorientador: values.id_coorientador ? Number(values.id_coorientador) : null,
-            palavras_chave: values.palavras_chave
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean),
+            palavras_chave: keywords,
           }),
         },
         true,
@@ -227,11 +244,12 @@ export function Works({ onSessionEnded }: SessionProps) {
     }
   }
   const membership = enrollments.find((m) => String(m.id_matricula) === values.id_matricula);
-  function input(key: keyof typeof empty, label: string, maxLength = 500) {
+  function input(key: keyof typeof empty, label: string, maxLength = 500, type = 'text') {
     return (
       <AcademicField key={key} name={key} label={label} error={errors[key]}>
         <input
           {...fieldProps(key, errors)}
+          type={type}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           maxLength={maxLength}
@@ -334,9 +352,6 @@ export function Works({ onSessionEnded }: SessionProps) {
                   setValues({
                     ...values,
                     modalidade: e.target.value,
-                    tipo_artigo: '',
-                    url: '',
-                    doi: '',
                   })
                 }
                 disabled={busy}
@@ -363,13 +378,17 @@ export function Works({ onSessionEnded }: SessionProps) {
             )}
             {values.modalidade === 'artigo' && values.tipo_artigo === 'publicado' && (
               <>
-                {input('url', 'Link/URL do artigo', 2048)}
+                {input('url', 'Link/URL do artigo', 2048, 'url')}
                 {input('doi', 'DOI do artigo', 255)}
               </>
             )}
             {teacherSelect('id_orientador', 'Orientador', 'orientador')}
             {teacherSelect('id_coorientador', 'Coorientador (opcional)', 'coorientador')}
-            {input('palavras_chave', 'Palavras-chave (opcional, separadas por vírgula)', 1100)}
+            {input(
+              'palavras_chave',
+              'Palavras-chave (opcional, até 10 termos separados por vírgula)',
+              1100,
+            )}
           </div>
           {!enrollments.length && (
             <p className="academic-hint">

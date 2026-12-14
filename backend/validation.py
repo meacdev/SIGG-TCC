@@ -130,7 +130,12 @@ def _parsed_url(value, field):
     except ValueError:
         valid = False
     if not valid:
-        raise APIError(422, "URL_INVALIDA", "Informe uma URL HTTP ou HTTPS válida.")
+        raise APIError(
+            422,
+            "URL_INVALIDA",
+            "Informe uma URL HTTP ou HTTPS válida.",
+            {field: "Informe uma URL HTTP ou HTTPS válida."},
+        )
     return value, parsed
 
 
