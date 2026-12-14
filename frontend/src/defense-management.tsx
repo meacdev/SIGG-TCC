@@ -329,12 +329,11 @@ export function DefenseManagement({
 
   return (
     <section className="defense-portal defense-management">
+      <header className="page-intro">
+        <h1>Organizar defesas</h1>
+      </header>
       <div className="academic-box">
-        <h2>Organizar defesas</h2>
-        <p>
-          Consulte a rubrica oficial e agende a banca com o manuscrito mais recente. A rubrica é
-          fixa e aplicada automaticamente.
-        </p>
+        <h2>Turma e organização</h2>
         <label className="field" htmlFor="def-class">
           Turma
           <select
@@ -361,6 +360,7 @@ export function DefenseManagement({
         </label>
         <div className="academic-actions" aria-label="Área de organização">
           <button
+            className="secondary"
             type="button"
             aria-pressed={mode === 'rubricas'}
             disabled={busy}
@@ -369,6 +369,7 @@ export function DefenseManagement({
             Rubrica oficial
           </button>
           <button
+            className="secondary"
             type="button"
             aria-pressed={mode === 'bancas'}
             disabled={busy}
@@ -377,13 +378,15 @@ export function DefenseManagement({
             Agendamentos
           </button>
         </div>
-        {(loading || busy) && <p role="status">{busy ? 'Salvando…' : 'Carregando a turma…'}</p>}
-        {error && <Notice message={error} />}
-        {message && <Notice success message={message} />}
-        {mode === 'rubricas' && <OfficialRubric onSessionEnded={onSessionEnded} />}
-        {classId && !loading && mode === 'bancas' && (
-          <>
-            <h3>Bancas agendadas da turma</h3>
+      </div>
+      {(loading || busy) && <p role="status">{busy ? 'Salvando…' : 'Carregando a turma…'}</p>}
+      {error && <Notice message={error} />}
+      {message && <Notice success message={message} />}
+      {mode === 'rubricas' && <OfficialRubric onSessionEnded={onSessionEnded} />}
+      {classId && !loading && mode === 'bancas' && (
+        <>
+          <section className="academic-box">
+            <h2>Bancas agendadas da turma</h2>
             {!schedule.bancas.length && <p>Nenhuma banca agendada nesta turma.</p>}
             <ul className="defense-records">
               {schedule.bancas.map((item) => (
@@ -391,6 +394,7 @@ export function DefenseManagement({
                   <strong>{item.titulo}</strong> · {dateTime(item.inicio)} · {item.local} ·{' '}
                   {item.situacao}
                   <button
+                    className="secondary"
                     type="button"
                     disabled={busy || item.situacao !== 'agendada'}
                     onClick={() => void openBooking(item.id)}
@@ -400,64 +404,64 @@ export function DefenseManagement({
                 </li>
               ))}
             </ul>
-            <form onSubmit={(e) => void save(e)}>
-              <h3>{bookingId ? 'Editar agendamento' : 'Novo agendamento'}</h3>
-              <fieldset disabled={busy}>
-                <label className="field" htmlFor="booking-work">
-                  Trabalho
-                  <select
-                    id="booking-work"
-                    required
-                    value={booking.etapa}
-                    disabled={!!bookingId}
-                    onChange={(e) =>
-                      setBooking({
-                        ...booking,
-                        etapa: e.target.value,
-                        titulares: [],
-                        suplentes: [],
-                      })
-                    }
-                  >
-                    <option value="" disabled>
-                      Selecione um trabalho
+          </section>
+          <form className="academic-box" onSubmit={(e) => void save(e)}>
+            <h2>{bookingId ? 'Editar agendamento' : 'Novo agendamento'}</h2>
+            <fieldset disabled={busy}>
+              <label className="field" htmlFor="booking-work">
+                Trabalho
+                <select
+                  id="booking-work"
+                  required
+                  value={booking.etapa}
+                  disabled={!!bookingId}
+                  onChange={(e) =>
+                    setBooking({
+                      ...booking,
+                      etapa: e.target.value,
+                      titulares: [],
+                      suplentes: [],
+                    })
+                  }
+                >
+                  <option value="" disabled>
+                    Selecione um trabalho
+                  </option>
+                  {schedule.trabalhos.map((work) => (
+                    <option key={work.id} value={work.id}>
+                      {work.titulo}
+                      {!work.manuscrito && ' · aguardando manuscrito'}
                     </option>
-                    {schedule.trabalhos.map((work) => (
-                      <option key={work.id} value={work.id}>
-                        {work.titulo}
-                        {!work.manuscrito && ' · aguardando manuscrito'}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {currentWork && (
-                  <div>
+                  ))}
+                </select>
+              </label>
+              {currentWork && (
+                <div>
+                  <p>
+                    {currentWork.estudante} · TCC {currentWork.nivel}
+                  </p>
+                  {currentWork.tempo_apresentacao && (
                     <p>
-                      {currentWork.estudante} · TCC {currentWork.nivel}
+                      Tempo regimental de apresentação: {currentWork.tempo_apresentacao} min (TCC{' '}
+                      {currentWork.nivel}). Reserve também o tempo da arguição ao definir o término.
                     </p>
-                    {currentWork.tempo_apresentacao && (
-                      <p>
-                        Tempo regimental de apresentação: {currentWork.tempo_apresentacao} min (TCC{' '}
-                        {currentWork.nivel}). Reserve também o tempo da arguição ao definir o
-                        término.
-                      </p>
-                    )}
-                    <p>Presidente da banca: {currentWork.nome_orientador}</p>
-                    {currentWork.manuscrito ? (
-                      <ManuscriptDownload
-                        key={currentWork.id}
-                        path={`${prefix}/etapas/${currentWork.id}/manuscrito`}
-                        onSessionEnded={onSessionEnded}
-                      />
-                    ) : (
-                      <p role="status">O estudante precisa enviar o manuscrito antes de agendar.</p>
-                    )}
-                  </div>
-                )}
-                <p>
-                  Horários de Manaus. O orientador aceito é incluído automaticamente como
-                  presidente.
-                </p>
+                  )}
+                  <p>Presidente da banca: {currentWork.nome_orientador}</p>
+                  {currentWork.manuscrito ? (
+                    <ManuscriptDownload
+                      key={currentWork.id}
+                      path={`${prefix}/etapas/${currentWork.id}/manuscrito`}
+                      onSessionEnded={onSessionEnded}
+                    />
+                  ) : (
+                    <p role="status">O estudante precisa enviar o manuscrito antes de agendar.</p>
+                  )}
+                </div>
+              )}
+              <p>
+                Horários de Manaus. O orientador aceito é incluído automaticamente como presidente.
+              </p>
+              <div className="academic-grid">
                 {(['inicio', 'fim'] as const).map((field) => (
                   <label className="field" key={field} htmlFor={`booking-${field}`}>
                     {field === 'inicio' ? 'Data e hora de início' : 'Data e hora de término'}
@@ -505,6 +509,9 @@ export function DefenseManagement({
                     />
                   </label>
                 )}
+              </div>
+              <h3>Composição da banca</h3>
+              <div className="academic-grid">
                 <label className="field" htmlFor="examiner-search">
                   Buscar avaliador por nome ou e-mail
                   <input
@@ -543,13 +550,26 @@ export function DefenseManagement({
                       ))}
                   </select>
                 </label>
-                <button type="button" disabled={!pick} onClick={() => addMember('titulares')}>
+              </div>
+              <div className="academic-actions">
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={!pick}
+                  onClick={() => addMember('titulares')}
+                >
                   Adicionar titular
                 </button>
-                <button type="button" disabled={!pick} onClick={() => addMember('suplentes')}>
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={!pick}
+                  onClick={() => addMember('suplentes')}
+                >
                   Adicionar suplente
                 </button>
                 <button
+                  className="secondary"
                   type="button"
                   onClick={() => {
                     setExternalError('');
@@ -558,6 +578,8 @@ export function DefenseManagement({
                 >
                   Adicionar membro externo
                 </button>
+              </div>
+              <div className="academic-grid">
                 {(['titulares', 'suplentes'] as const).map((role) => (
                   <div key={role}>
                     <h4>{role === 'titulares' ? 'Titulares adicionais' : 'Suplentes'}</h4>
@@ -566,6 +588,7 @@ export function DefenseManagement({
                         <li key={id}>
                           {known[id]}
                           <button
+                            className="secondary"
                             type="button"
                             aria-label={`Remover ${known[id]}`}
                             onClick={() =>
@@ -582,20 +605,22 @@ export function DefenseManagement({
                     </ul>
                   </div>
                 ))}
-                <p className="academic-hint" aria-live="polite">
-                  {availability}
-                </p>
-                {bookingId && bookingConflict && (
-                  <Notice message="Revise o agendamento atual antes de salvar. O formulário ainda contém suas alterações.">
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => openBooking(bookingId)}
-                    >
-                      Carregar versão atual e descartar alterações locais
-                    </button>
-                  </Notice>
-                )}
+              </div>
+              <p className="academic-hint" aria-live="polite">
+                {availability}
+              </p>
+              {bookingId && bookingConflict && (
+                <Notice message="Revise o agendamento atual antes de salvar. O formulário ainda contém suas alterações.">
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => openBooking(bookingId)}
+                  >
+                    Carregar versão atual e descartar alterações locais
+                  </button>
+                </Notice>
+              )}
+              <div className="academic-actions">
                 <button
                   className="primary"
                   type="submit"
@@ -605,6 +630,7 @@ export function DefenseManagement({
                 </button>
                 {bookingId && (
                   <button
+                    className="secondary"
                     type="button"
                     onClick={() => {
                       setBookingId(undefined);
@@ -615,60 +641,64 @@ export function DefenseManagement({
                     Cancelar edição
                   </button>
                 )}
+              </div>
+            </fieldset>
+          </form>
+          <dialog
+            className="confirm-dialog"
+            ref={externalDialog}
+            aria-labelledby="external-title"
+            onCancel={(event) => {
+              if (busy) event.preventDefault();
+            }}
+          >
+            <form onSubmit={(event) => void addExternal(event)}>
+              <h2 id="external-title">Adicionar membro externo</h2>
+              {externalError && <Notice message={externalError} />}
+              <fieldset disabled={busy}>
+                <label className="field">
+                  Nome completo <input name="nome" required maxLength={100} />
+                </label>
+                <label className="field">
+                  E-mail institucional <input name="email" type="email" required maxLength={254} />
+                </label>
+                <label className="field">
+                  Titulação
+                  <select name="titulacao" required defaultValue="">
+                    <option value="" disabled>
+                      Selecione
+                    </option>
+                    <option>Especialista</option>
+                    <option>Mestre</option>
+                    <option>Doutor</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Instituição de origem <input name="instituicao" required maxLength={200} />
+                </label>
+                <label className="field">
+                  Participação na banca
+                  <select name="papel">
+                    <option value="titulares">Titular</option>
+                    <option value="suplentes">Suplente</option>
+                  </select>
+                </label>
+                <button type="submit" className="primary">
+                  Incluir na banca
+                </button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => externalDialog.current?.close()}
+                >
+                  Cancelar
+                </button>
               </fieldset>
+              {busy && <p role="status">Cadastrando avaliador…</p>}
             </form>
-            <dialog
-              ref={externalDialog}
-              aria-labelledby="external-title"
-              onCancel={(event) => {
-                if (busy) event.preventDefault();
-              }}
-            >
-              <form onSubmit={(event) => void addExternal(event)}>
-                <h3 id="external-title">Adicionar membro externo</h3>
-                {externalError && <Notice message={externalError} />}
-                <fieldset disabled={busy}>
-                  <label className="field">
-                    Nome completo <input name="nome" required maxLength={100} />
-                  </label>
-                  <label className="field">
-                    E-mail institucional{' '}
-                    <input name="email" type="email" required maxLength={254} />
-                  </label>
-                  <label className="field">
-                    Titulação
-                    <select name="titulacao" required defaultValue="">
-                      <option value="" disabled>
-                        Selecione
-                      </option>
-                      <option>Especialista</option>
-                      <option>Mestre</option>
-                      <option>Doutor</option>
-                    </select>
-                  </label>
-                  <label className="field">
-                    Instituição de origem <input name="instituicao" required maxLength={200} />
-                  </label>
-                  <label className="field">
-                    Participação na banca
-                    <select name="papel">
-                      <option value="titulares">Titular</option>
-                      <option value="suplentes">Suplente</option>
-                    </select>
-                  </label>
-                  <button type="submit" className="primary">
-                    Incluir na banca
-                  </button>
-                  <button type="button" onClick={() => externalDialog.current?.close()}>
-                    Cancelar
-                  </button>
-                </fieldset>
-                {busy && <p role="status">Cadastrando avaliador…</p>}
-              </form>
-            </dialog>
-          </>
-        )}
-      </div>
+          </dialog>
+        </>
+      )}
     </section>
   );
 }
@@ -702,7 +732,7 @@ function ManuscriptDownload({
   }
   return (
     <>
-      <button type="button" disabled={busy} onClick={() => void download()}>
+      <button className="secondary" type="button" disabled={busy} onClick={() => void download()}>
         {busy ? 'Baixando…' : 'Baixar manuscrito (PDF)'}
       </button>
       {error && <Notice message={error} />}

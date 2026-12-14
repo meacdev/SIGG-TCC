@@ -252,15 +252,6 @@
   background: #f1f5ee;
   border-radius: 6px;
 }
-.defense-management button:not(.primary) {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid #83917f;
-  border-radius: 6px;
-  background: white;
-  color: inherit;
-  font: inherit;
-}
 .defense-management button[aria-pressed='true'] {
   border-color: #315d42;
   background: #e7f1e5;
