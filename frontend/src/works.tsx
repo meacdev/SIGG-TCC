@@ -259,6 +259,14 @@ export function Works({ onSessionEnded }: SessionProps) {
     );
   }
   function teacherSelect(key: 'id_orientador' | 'id_coorientador', label: string, role: string) {
+    const assigned = work?.orientacoes.find((orientation) => orientation.papel === role);
+    if (assigned) {
+      return (
+        <AcademicField name={key} label={label} error={errors[key]}>
+          <input {...fieldProps(key, errors)} value={assigned.nome} readOnly />
+        </AcademicField>
+      );
+    }
     return (
       <AcademicField name={key} label={label} error={errors[key]}>
         <select
@@ -266,7 +274,7 @@ export function Works({ onSessionEnded }: SessionProps) {
           aria-invalid={!!errors[key]}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-          disabled={busy || !!work?.orientacoes.some((o) => o.papel === role)}
+          disabled={busy}
         >
           <option value="">{role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}</option>
           {teachers.map((t) => (
