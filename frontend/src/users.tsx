@@ -221,10 +221,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
         </Notice>
       )}
       {creating && (
-        <div className="academic-box">
-          <h2 ref={detail} tabIndex={-1}>
-            Pré-cadastro de usuário
-          </h2>
+        <ConfirmDialog title="Pré-cadastro de usuário" onClose={() => {}}>
           <UserForm
             courses={courses}
             busy={busy}
@@ -244,7 +241,7 @@ export function Users({ onSessionEnded, user: me }: SessionProps & { user: User 
             }}
             onCancel={close}
           />
-        </div>
+        </ConfirmDialog>
       )}
       {selected && (
         <UserDetail
@@ -680,6 +677,7 @@ function UserDetail({
   onAct: Act;
   onClose: () => void;
 }) {
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <div className="academic-box users-detail">
@@ -693,15 +691,29 @@ function UserDetail({
           <span>Criado em {formatDate(user.data_criacao_usuario)}</span>
           <span>Atualizado em {formatDate(user.data_atualizacao_usuario, true)}</span>
         </p>
-        <h3>Dados cadastrais</h3>
-        <UserForm
-          original={user}
-          courses={courses}
-          busy={busy}
-          onSubmit={(body) => onAct('', 'PATCH', body)}
-          onCancel={onClose}
-        />
+        <p>{user.email_usuario}</p>
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => setEditing(true)}
+        >
+          Editar dados cadastrais
+        </button>
       </div>
+      {editing && (
+        <ConfirmDialog title="Editar dados cadastrais" onClose={() => {}}>
+          <UserForm
+            original={user}
+            courses={courses}
+            busy={busy}
+            onSubmit={async (body) => {
+              if (await onAct('', 'PATCH', body)) setEditing(false);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        </ConfirmDialog>
+      )}
       <AccountStatus user={user} self={self} busy={busy} onAct={onAct} />
       <Profiles user={user} self={self} courses={courses} busy={busy} onAct={onAct} />
       <AcademicLinks user={user} />
