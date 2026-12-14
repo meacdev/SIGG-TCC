@@ -252,7 +252,10 @@
   background: #f1f5ee;
   border-radius: 6px;
 }
-.defense-management button[aria-pressed='true'] {
+.defense-mode-actions .secondary {
+  font-family: var(--heading-font);
+}
+.defense-mode-actions button[aria-pressed='true'] {
   border-color: #315d42;
   background: #e7f1e5;
   font-weight: 700;

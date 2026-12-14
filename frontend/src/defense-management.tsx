@@ -358,7 +358,7 @@ export function DefenseManagement({
             ))}
           </select>
         </label>
-        <div className="academic-actions" aria-label="Área de organização">
+        <div className="academic-actions defense-mode-actions" aria-label="Área de organização">
           <button
             className="secondary"
             type="button"

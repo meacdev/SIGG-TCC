@@ -1,4 +1,5 @@
 :root {
+  --heading-font: Georgia, 'Times New Roman', serif;
   font-family: 'Segoe UI', Arial, sans-serif;
   color: #20392f;
   background: #fbfcfa;
@@ -329,7 +330,7 @@ main {
 .page-intro h1,
 .page-intro h2,
 .receipt h1 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: var(--heading-font);
   font-size: 36px;
   line-height: 1.2;
   letter-spacing: -1.1px;
