@@ -127,7 +127,12 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
         },
         true,
       );
-      setSuccess(r.body.message || 'Estudante matriculado com sucesso!');
+      const confirmation = r.body.message || 'Estudante matriculado com sucesso!';
+      setSuccess(
+        r.body.data.notificacao === 'enviada'
+          ? confirmation
+          : `${confirmation} O e-mail de confirmação ficou pendente.`,
+      );
       setAttempt(attempt + 1);
       setCode('');
     } catch (e) {

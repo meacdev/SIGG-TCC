@@ -51,10 +51,10 @@ def manage(class_id):
     turma = classes.get_class(class_id, lock=request.method == "POST")
     if request.method == "POST":
         data = v.body({"id_estudante"}, {"id_estudante"})
-        item = enrollments.enroll(turma, v.integer(data["id_estudante"], "id_estudante"))
+        item, notice = enrollments.enroll(turma, v.integer(data["id_estudante"], "id_estudante"))
         return resource_response(
             item,
-            enrollments.serialize(item),
+            {**enrollments.serialize(item), "notificacao": notice},
             201,
             "UC_04_M01",
             "Estudante matriculado com sucesso!",
@@ -116,7 +116,11 @@ def mine():
 @limiter.limit("10 per minute; 30 per hour")
 def signup():
     data = v.body({"codigo_acesso"}, {"codigo_acesso"})
-    item = enrollments.self_enroll(data["codigo_acesso"])
+    item, notice = enrollments.self_enroll(data["codigo_acesso"])
     return resource_response(
-        item, enrollments.serialize(item), 201, "UC_04_M01", "Estudante matriculado com sucesso!"
+        item,
+        {**enrollments.serialize(item), "notificacao": notice},
+        201,
+        "UC_04_M01",
+        "Estudante matriculado com sucesso!",
     )

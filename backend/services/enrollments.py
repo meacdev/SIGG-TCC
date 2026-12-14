@@ -49,8 +49,19 @@ def enroll(turma, identifier, origin="professor"):
     item.motivo_remocao_matricula_turma = None
     db.session.flush()
     audit(g.user.id_usuario, "inclusao_matricula", "matricula_turma", item.id_matricula_turma)
+    notification = academic_mail.enqueue(
+        estudante.usuario,
+        "confirmacao_matricula",
+        "Confirmação de matrícula - SIGG-TCC",
+        f"Sua matrícula na turma {turma.codigo_turma} foi confirmada.",
+        f"confirmacao_matricula:{item.id_matricula_turma}:{item.versao_matricula}",
+        id_matricula_turma=item.id_matricula_turma,
+    )
+    db.session.flush()
+    notification_id = notification.id_notificacao
     db.session.commit()
-    return item
+    academic_mail.deliver([notification_id])
+    return item, notification.situacao_notificacao
 
 
 def self_enroll(code):
