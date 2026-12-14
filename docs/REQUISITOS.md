@@ -37,7 +37,7 @@ Esta entrega considera o levantamento completo de requisitos, a planilha de RNFs
 | RF02 | Matrículas; aluno, matricula_turma, notificacao | Implementado no UC04: busca, inclusão, autoinscrição, remoção lógica confirmada e notificação |
 | RF03 | Dados do TCC; trabalho, etapa_trabalho | Implementado no UC06: trabalho próprio, modalidade, DOI/URL de artigo publicado e nível herdado da matrícula |
 | RF04 | Orientação; orientacao, docente, notificacao | Implementado como pré-requisito do UC06/UC05: seleção de orientador/coorientador, notificação e aceite/recusa autenticados |
-| RF05 | Substituição de orientação; orientacao, auditoria | Infraestrutura de auditoria pronta; fluxo com justificativa é futuro |
+| RF05 | Substituição de orientação; orientacao, auditoria | Implementado: troca ou desvinculação pela gestão da turma, com justificativa, histórico e aviso ao docente substituído. Ver `RF05-RF15-RF18.md` |
 | RF06 | Perfil docente; docente, area_conhecimento, professor_area | Titulação, áreas e Lattes implementados no cadastro e na edição própria |
 | RF07 | Reuniões; ata_orientacao, etapa_trabalho | UC05 implementa atas, histórico e assiduidade; UC13 acrescenta matriz filtrável por turma, seleção individual/em lote, cobrança confirmada, revalidação e auditoria |
 | RF08 | Rubrica oficial fixa (somente consulta); rubrica, criterio_rubrica | Implementado: componentes, critérios, pesos e descritores da planilha da disciplina; não parametrizável |
@@ -47,10 +47,10 @@ Esta entrega considera o levantamento completo de requisitos, a planilha de RNFs
 | RF12 | Notas; avaliacao, nota_criterio | Implementado na branch UC09; integração posterior com develop e esta sequência |
 | RF13 | Documentos; documento_oficial, ata_defesa, declaracao_banca | Implementado na branch UC10; integração posterior e homologação institucional dos modelos |
 | RF14 | Correções; solicitacao_correcao, entrega_correcao | Implementado na branch UC11; integração posterior |
-| RF15 | Entrega final; arquivo_pdf, entrega_final | Futuro; PDF real até 50 MB, armazenamento protegido e aceite docente |
+| RF15 | Entrega final; arquivo_pdf, entrega_final | Implementado: solicitação de ficha catalográfica, PDF até 50 MB versionado e aceite do professor da disciplina. Ver `RF05-RF15-RF18.md` |
 | RF16 | Agenda pública; banca e relacionamentos | Futuro; projetar respostas públicas sem dados privados |
-| RF17 | Mural; publicacao_trabalho, palavra_chave | Futuro; aprovação, limites do resumo e exibição pública autorizada |
-| RF18 | Relatórios e indicadores | Futuro; consultas por período/curso/docente e exportação PDF/CSV |
+| RF17 | Mural; publicacao_trabalho, palavra_chave | Retirado do escopo por decisão da equipe (14/12/2026) |
+| RF18 | Relatórios e indicadores | Implementado: cinco relatórios com filtros por período, curso e docente e exportação PDF/CSV. Ver `RF05-RF15-RF18.md` |
 | RF19 | Painéis por perfil | A API fornece perfis e listas sob autorização; cards, indicadores e fluxos completos são futuros |
 | UC13 | Autenticação, ainda sem RF próprio no levantamento | Implementado; recomenda-se formalizar um RF específico em revisão documental |
 
@@ -58,7 +58,7 @@ O rótulo UC13 de autenticação acima é legado. A ficha atual UC13 é **Monito
 
 Antes de implementar os demais fluxos, revisar os índices `uq_docente_curso_vigente`, `uq_trabalho_ativo_aluno`, `uq_orientacao_*`, `uq_banca_vigente_etapa`, `uq_correcao_aprovada` e `uq_entrega_final_aceita`: o export fornecido os torna incondicionais, embora o dicionário descreva unicidade parcial em várias dessas situações. Essa diferença pode impedir históricos e novas tentativas. Não foi reescrito o modelo de módulos fora do escopo.
 
-Os dois índices de orientação foram corrigidos na migração 006 para permitir histórico de vínculos encerrados, preservando unicidade do papel/docente vigente. A substituição efetiva de orientador continua exigindo RF05, com autorização e justificativa; o formulário do estudante não faz essa troca. A ata de reunião recebeu proteção de imutabilidade na migração 007. Consulte `INTEGRACAO-UC03-UC06.md` para dependências e integração após aprovação.
+Os dois índices de orientação foram corrigidos na migração 006 para permitir histórico de vínculos encerrados, preservando unicidade do papel/docente vigente. A substituição de orientador é feita pela gestão da turma (RF05), com justificativa; o formulário do estudante não faz essa troca. A ata de reunião recebeu proteção de imutabilidade na migração 007. Consulte `INTEGRACAO-UC03-UC06.md` para dependências e integração após aprovação.
 
 ## Requisitos não funcionais
 
@@ -71,7 +71,7 @@ Os dois índices de orientação foram corrigidos na migração 006 para permiti
 | RNF05: 100% das ações críticas auditadas, retenção ≥5 anos | Escritas de cadastro, permissões e turmas auditadas na mesma transação; detalhes por campo; triggers bloqueiam UPDATE/DELETE/TRUNCATE | Ator CLI usa NULL e justificativa; retenção e backup são obrigações de operação; proprietário/superusuário pode desabilitar triggers |
 | RNF06: uptime ≥99,5%, MTTR <1 h, backups diários | Readiness/liveness, tratamento de indisponibilidade, transações, backup e agendamento Windows fornecidos | Agendamento é explícito; SLA, monitoramento e ensaio de restauração dependem de infraestrutura |
 | RNF07: módulos desacoplados; cobertura ≥80% | Factory, blueprints, serviços, modelos, configuração, validação, auditoria, transporte de e-mail e suíte automatizada com cobertura mínima | SQLite rápido + PostgreSQL real com esquema fornecido e migração; CI exige cobertura |
-| RNF08: ICS, PDF e CSV compatíveis | API JSON e contrato OpenAPI para integração React | Exportação e calendário serão implementados nos RF11/RF13/RF18 |
+| RNF08: ICS, PDF e CSV compatíveis | API JSON e contrato OpenAPI para integração React | Relatórios do RF18 exportam PDF e CSV; calendário depende do RF11 |
 
 ## Organização do código
 
