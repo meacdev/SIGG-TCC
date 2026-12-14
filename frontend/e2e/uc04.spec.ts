@@ -45,7 +45,12 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
   await page.getByLabel('Buscar por nome, matrícula ou e-mail', { exact: true }).fill('0002026');
   await page.getByRole('button', { name: 'Buscar estudante', exact: true }).click();
   await page.getByRole('button', { name: 'Matricular Estudante de Teste', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('já está matriculado');
+  const enrollment = page.getByRole('dialog', { name: 'Confirmar matrícula' });
+  await expect(enrollment).toContainText('ESTSI04');
+  await enrollment.getByRole('button', { name: 'Confirmar matrícula', exact: true }).click();
+  await expect(enrollment.getByRole('alert')).toContainText('já está matriculado');
+  await enrollment.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await expect(enrollment).toBeHidden();
   await page.getByRole('button', { name: 'Remover Estudante de Teste', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Confirmar remoção', exact: true })).toBeDisabled();
   await page
@@ -57,6 +62,8 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
     'O estudante foi removido da turma com sucesso!',
   );
   await page.getByRole('button', { name: 'Matricular Estudante de Teste', exact: true }).click();
+  await enrollment.getByRole('button', { name: 'Confirmar matrícula', exact: true }).click();
+  await expect(enrollment).toBeHidden();
   await expect(page.getByRole('status')).toHaveText('Estudante matriculado com sucesso!');
   expect(
     (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze())

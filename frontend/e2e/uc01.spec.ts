@@ -112,7 +112,7 @@ test('obrigatoriedade, e-mail duplicado e campos opcionais de docente', async ({
   await page.goto('/#/cadastro');
   await page.getByRole('radio', { name: /Sou docente/ }).check();
   await page.getByRole('button', { name: 'Criar minha conta' }).click();
-  await expect(page.getByRole('alert')).toContainText('Preencha todos os campos obrigatórios');
+  await expect(page.getByRole('alert')).toContainText('Confira os campos destacados.');
   await accessFields(page, email);
   await page.getByLabel('Titulação', { exact: true }).selectOption('Doutor');
   await page.getByRole('button', { name: 'Criar minha conta' }).click();
