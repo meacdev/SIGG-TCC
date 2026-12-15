@@ -1,12 +1,13 @@
 """RF18: relatórios gerenciais, filtros, alcance e exportação em CSV e PDF."""
 
 import csv
+from datetime import timedelta
 from io import BytesIO, StringIO
 
 import pytest
 from pypdf import PdfReader
 
-from backend.db import db
+from backend.db import db, utcnow
 from backend.defense_models import TrabalhoTcc
 from backend.models import ProfessorCurso
 from backend.services import reports
@@ -91,13 +92,12 @@ def test_filters_respect_scope(client, teacher, student, defended, signup, login
 def test_coordinator_reads_the_whole_course(app, client, defended, signup, login):
     user = signup(nome_usuario="Coordenação Teste")
     with app.app_context():
-        from backend.db import utcnow
-
         db.session.add(
             ProfessorCurso(
                 id_professor=user["id_usuario"],
                 id_curso=1,
-                data_inicio_professor_curso=utcnow().date(),
+                # Ontem: entre 20h e meia-noite de Manaus, a data UTC já é a do dia seguinte.
+                data_inicio_professor_curso=utcnow().date() - timedelta(days=1),
             )
         )
         db.session.commit()
