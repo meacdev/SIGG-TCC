@@ -47,36 +47,60 @@ def official_rubric():
 @authenticated()
 def schedules(class_id):
     turma = classes.get_class(class_id)
+    # Works still missing a requirement are listed too, so the coordination sees
+    # up front what blocks the booking instead of a work silently missing.
     stages = db.session.execute(
         select(Etapa, Usuario)
         .join_from(Etapa, Matricula, Matricula.id_matricula_turma == Etapa.id_matricula_turma)
         .join(TrabalhoTcc, TrabalhoTcc.id_trabalho_tcc == Etapa.id_trabalho_tcc)
-        .join(Orientacao, Orientacao.id_trabalho_tcc == TrabalhoTcc.id_trabalho_tcc)
-        .join(Usuario, Usuario.id_usuario == Orientacao.id_professor)
+        .outerjoin(
+            Orientacao,
+            (Orientacao.id_trabalho_tcc == TrabalhoTcc.id_trabalho_tcc)
+            & (Orientacao.papel_orientacao == "orientador")
+            & (Orientacao.situacao_aceite_orientacao == "aceito")
+            & Orientacao.data_encerramento_orientacao.is_(None),
+        )
+        .outerjoin(Usuario, Usuario.id_usuario == Orientacao.id_professor)
         .where(
             Matricula.id_turma == class_id,
             Matricula.situacao_matricula_turma == "ativa",
             Etapa.situacao_etapa_trabalho == "em_andamento",
             TrabalhoTcc.situacao_trabalho_tcc == "em_andamento",
-            Orientacao.papel_orientacao == "orientador",
-            Orientacao.situacao_aceite_orientacao == "aceito",
-            Orientacao.data_encerramento_orientacao.is_(None),
         )
         .order_by(TrabalhoTcc.titulo_trabalho_tcc)
+    ).all()
+    booked = dict(
+        db.session.execute(
+            select(Banca.id_etapa_trabalho, Banca.id_banca).where(
+                Banca.id_etapa_trabalho.in_([e.id_etapa_trabalho for e, _ in stages]),
+                Banca.situacao_banca != "cancelada",
+            )
+        ).all()
     )
-    work = [
-        {
-            "id": e.id_etapa_trabalho,
-            "titulo": e.trabalho.titulo_trabalho_tcc,
-            "orientador": orientador.id_usuario,
-            "nome_orientador": orientador.nome_usuario,
-            "estudante": e.trabalho.estudante.usuario.nome_usuario,
-            "nivel": turma.nivel_turma,
-            "tempo_apresentacao": official.presentation_minutes(turma.nivel_turma),
-            "manuscrito": management.latest_pdf(e) is not None,
-        }
-        for e, orientador in stages
-    ]
+    work = []
+    for e, orientador in stages:
+        manuscript = management.latest_pdf(e) is not None
+        work.append(
+            {
+                "id": e.id_etapa_trabalho,
+                "titulo": e.trabalho.titulo_trabalho_tcc,
+                "orientador": orientador.id_usuario if orientador else None,
+                "nome_orientador": orientador.nome_usuario if orientador else None,
+                "estudante": e.trabalho.estudante.usuario.nome_usuario,
+                "nivel": turma.nivel_turma,
+                "tempo_apresentacao": official.presentation_minutes(turma.nivel_turma),
+                "manuscrito": manuscript,
+                "banca": booked.get(e.id_etapa_trabalho),
+                "pendencias": [
+                    message
+                    for missing, message in (
+                        (not orientador, "Orientador com convite de orientação aceito."),
+                        (not manuscript, "Manuscrito em PDF enviado pelo estudante."),
+                    )
+                    if missing
+                ],
+            }
+        )
     items = db.session.scalars(
         select(Banca)
         .join(Etapa)

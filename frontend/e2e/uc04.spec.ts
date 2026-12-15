@@ -58,7 +58,6 @@ test('UC04: autoinscrição, busca, duplicata, confirmação e remoção', async
   await page
     .getByLabel('Confirmação da remoção', { exact: true })
     .fill('Estudante de Teste/ESTSI04');
-  await page.getByLabel('Motivo da remoção', { exact: true }).fill('Matrícula na turma incorreta');
   await page.getByRole('button', { name: 'Confirmar remoção', exact: true }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'O estudante foi removido da turma com sucesso!' }),

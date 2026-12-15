@@ -1540,7 +1540,7 @@
                   },
                   "codigo": {
                     "type": "string",
-                    "pattern": "^[0-9]{10}$"
+                    "pattern": "^[0-9]{6}$"
                   }
                 },
                 "additionalProperties": false,
@@ -4625,16 +4625,11 @@
                 "properties": {
                   "confirmacao": {
                     "type": "string"
-                  },
-                  "motivo": {
-                    "type": "string",
-                    "maxLength": 2000
                   }
                 },
                 "additionalProperties": false,
                 "required": [
-                  "confirmacao",
-                  "motivo"
+                  "confirmacao"
                 ]
               }
             }
@@ -4670,7 +4665,7 @@
             }
           }
         ],
-        "description": "Preserva histórico; confirmação nome/turma, motivo e ETag obrigatórios. Notificação persistente por e-mail."
+        "description": "Preserva histórico; confirmação nome/turma e ETag obrigatórios. Notificação persistente por e-mail."
       }
     },
     "/api/v1/matriculas/{enrollment_id}": {
@@ -8757,12 +8752,16 @@
                                 "type": "string"
                               },
                               "orientador": {
-                                "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
                               },
                               "nome_orientador": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "estudante": {
                                 "type": "string"
@@ -8780,6 +8779,20 @@
                               },
                               "manuscrito": {
                                 "type": "boolean"
+                              },
+                              "banca": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Banca não cancelada já vinculada ao trabalho."
+                              },
+                              "pendencias": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Requisitos que ainda impedem o agendamento."
                               }
                             }
                           }
@@ -13038,14 +13051,10 @@
                 "properties": {
                   "ativo_usuario": {
                     "type": "boolean"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "ativo_usuario",
-                  "justificativa"
+                  "ativo_usuario"
                 ]
               }
             }
@@ -13204,14 +13213,10 @@
                       "null"
                     ],
                     "format": "date-time"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "codigo_perfil",
-                  "justificativa"
+                  "codigo_perfil"
                 ]
               }
             }
@@ -13360,14 +13365,10 @@
                   },
                   "id_curso": {
                     "type": "integer"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "codigo_perfil",
-                  "justificativa"
+                  "codigo_perfil"
                 ]
               }
             }
@@ -18009,6 +18010,13 @@
               "null"
             ]
           },
+          "versao_manuscrito": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Última versão do manuscrito enviada na etapa atual."
+          },
           "estudante": {
             "type": "string"
           },
@@ -18494,14 +18502,10 @@
           "correcoes": {
             "type": "string",
             "maxLength": 10000
-          },
-          "justificativa": {
-            "type": "string",
-            "maxLength": 2000
           }
         },
         "additionalProperties": false,
-        "description": "RN05: o resultado é calculado pela média final. Média ≥ 6,0 aprova; com observação de alterações (correcoes), aprova com correções e exige prazo; abaixo de 6,0, reprova. TCC 2 e artigo aprovados recebem a Folha de Aprovação no mesmo PDF. Reemissão exige justificativa e é bloqueada após arquivo assinado ou submissão de correções."
+        "description": "RN05: o resultado é calculado pela média final. Média ≥ 6,0 aprova; com observação de alterações (correcoes), aprova com correções e exige prazo; abaixo de 6,0, reprova. TCC 2 e artigo aprovados recebem a Folha de Aprovação no mesmo PDF. A reemissão é bloqueada após arquivo assinado ou submissão de correções."
       },
       "AtaAluno": {
         "type": "object",

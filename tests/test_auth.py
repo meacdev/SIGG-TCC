@@ -82,7 +82,7 @@ def request_recovery(client, app, user):
     )
     assert response.status_code == 202, response.json
     recovery_id = response.json["data"]["id_recuperacao"]
-    code = re.search(r"é: ([0-9]{10})\n", app.outbox[-1][2]).group(1)
+    code = re.search(r"é: ([0-9]{6})\n", app.outbox[-1][2]).group(1)
     return recovery_id, code
 
 
@@ -138,7 +138,7 @@ def test_full_recovery_flow(app, client, signup, login, password):
 def test_recovery_attempt_limit_and_superseded_requests(app, client, signup):
     user = signup()
     recovery_id, code = request_recovery(client, app, user)
-    wrong = "0000000000" if code != "0000000000" else "1111111111"
+    wrong = "000000" if code != "000000" else "111111"
     for _ in range(5):
         assert (
             client.post(
@@ -185,7 +185,7 @@ def test_unknown_recovery_and_mail_unavailable(app, client, signup):
             "/api/v1/auth/recuperacao-senha/verificar",
             json={
                 "id_recuperacao": response.json["data"]["id_recuperacao"],
-                "codigo": "0000000000",
+                "codigo": "000000",
             },
         ).status_code
         == 422

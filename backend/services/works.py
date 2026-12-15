@@ -1,12 +1,12 @@
 import re
 
 from flask import current_app, g
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend import validation as v
 from backend.audit import audit
 from backend.db import db, utcnow
-from backend.defense_models import Etapa, Matricula, Orientacao, TrabalhoTcc
+from backend.defense_models import Etapa, Manuscrito, Matricula, Orientacao, TrabalhoTcc
 from backend.errors import APIError
 from backend.models import Curso, Estudante, Professor, Turma
 from backend.serialization import check_version, iso
@@ -93,6 +93,13 @@ def serialize(work):
         "id_etapa": stage.id_etapa_trabalho if stage else None,
         "nivel_turma": enrollment.turma.nivel_turma if enrollment else None,
         "codigo_turma": enrollment.turma.codigo_turma if enrollment else None,
+        "versao_manuscrito": db.session.scalar(
+            select(func.max(Manuscrito.versao_manuscrito_trabalho)).where(
+                Manuscrito.id_etapa_trabalho == stage.id_etapa_trabalho
+            )
+        )
+        if stage
+        else None,
         "palavras_chave": work.palavras_chave_trabalho_tcc,
         "situacao": work.situacao_trabalho_tcc,
         "estudante": work.estudante.usuario.nome_usuario,

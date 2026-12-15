@@ -51,8 +51,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
     [pages, setPages] = useState(1);
   const [removal, setRemoval] = useState<Enrollment | null>(null),
     [etag, setEtag] = useState(''),
-    [confirmation, setConfirmation] = useState(''),
-    [reason, setReason] = useState('');
+    [confirmation, setConfirmation] = useState('');
   function error(e: unknown) {
     setMessage(failure(e));
     sessionError(e, onSessionEnded);
@@ -174,7 +173,6 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
       setEtag(r.etag || '');
       setRemoval(row);
       setConfirmation('');
-      setReason('');
     } catch (e) {
       error(e);
     } finally {
@@ -192,7 +190,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
         {
           method: 'DELETE',
           headers: { 'If-Match': etag },
-          body: JSON.stringify({ confirmacao: confirmation, motivo: reason }),
+          body: JSON.stringify({ confirmacao: confirmation }),
         },
         true,
       );
@@ -424,16 +422,6 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
                 required
               />
             </div>
-            <div className="field">
-              <label htmlFor="motivo-matricula">Motivo da remoção</label>
-              <textarea
-                id="motivo-matricula"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                required
-                maxLength={2000}
-              />
-            </div>
             <div className="academic-actions">
               <button
                 type="button"
@@ -445,11 +433,7 @@ export function Enrollments({ onSessionEnded }: SessionProps) {
               </button>
               <button
                 className="primary"
-                disabled={
-                  busy ||
-                  confirmation !== `${removal.nome}/${removal.codigo_turma}` ||
-                  !reason.trim()
-                }
+                disabled={busy || confirmation !== `${removal.nome}/${removal.codigo_turma}`}
               >
                 Confirmar remoção
               </button>

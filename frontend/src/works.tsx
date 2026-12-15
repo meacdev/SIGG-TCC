@@ -3,7 +3,6 @@ import { api, ApiError } from './api';
 import type { Course } from './types';
 import type { Enrollment } from './enrollments';
 import { Notice } from './components';
-import { ManuscriptUpload } from './defense-management';
 import { canAccess, hashParam } from './navigation';
 import { ClassOrientations, ClosedLinks, ClosedOrientation, type ClosedLink } from './orientations';
 import {
@@ -38,6 +37,7 @@ export interface Work {
   id_etapa: number | null;
   nivel_turma: number | null;
   codigo_turma: string | null;
+  versao_manuscrito: number | null;
   palavras_chave: string[];
   estudante: string;
   situacao: string;
@@ -61,6 +61,7 @@ const empty = {
   id_coorientador: '',
   palavras_chave: '',
 };
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
 function validArticleUrl(value: string) {
   try {
     const url = new URL(value.trim());
@@ -81,6 +82,8 @@ export function Works({ onSessionEnded }: SessionProps) {
     [teachers, setTeachers] = useState<Teacher[]>([]),
     [values, setValues] = useState(empty);
   const [dirty, setDirty] = useState(false);
+  const [manuscript, setManuscript] = useState<File>(),
+    [fileKey, setFileKey] = useState(0);
   const [staff, setStaff] = useState(false),
     [closedLinks, setClosedLinks] = useState<ClosedLink[]>([]),
     [closed, setClosed] = useState<ClosedLink | null>(null),
@@ -97,8 +100,12 @@ export function Works({ onSessionEnded }: SessionProps) {
     sessionError(e, onSessionEnded);
     if (e instanceof ApiError) setErrors(e.fields);
   }
-  function apply(item: Work | null, version: string) {
+  function apply(item: Work | null, version: string, keepFile = false) {
     setDirty(false);
+    if (!keepFile) {
+      setManuscript(undefined);
+      setFileKey((key) => key + 1);
+    }
     setWork(item);
     setEtag(version);
     if (item)
@@ -138,10 +145,14 @@ export function Works({ onSessionEnded }: SessionProps) {
         ]);
         if (!active) return;
         setCourses(courses);
-        setEnrollments(members.filter((m) => m.turma_ativa));
+        // RN: the student attends a single active class, linked to the work automatically.
+        const enrolled = members.find((m) => m.turma_ativa);
+        setEnrollments(enrolled ? [enrolled] : []);
         setTeachers(teachers);
         setValues({ ...empty, id_curso: String(profile.estudante.id_curso) });
         apply(current.body.data, current.etag || '');
+        if (enrolled)
+          setValues((previous) => ({ ...previous, id_matricula: String(enrolled.id_matricula) }));
       } else {
         setStaff(canAccess('turmas', profile));
         const [r, ended] = await Promise.all([
@@ -175,8 +186,16 @@ export function Works({ onSessionEnded }: SessionProps) {
     setMessage('');
     setSuccess('');
     const invalid: Record<string, string> = {};
-    for (const key of ['titulo', 'tema', 'id_matricula', 'id_orientador'] as const)
+    for (const key of ['titulo', 'tema', 'id_orientador'] as const)
       if (!values[key].trim()) invalid[key] = 'Obrigatório.';
+    if (!values.id_matricula) invalid.id_matricula = 'Você precisa estar matriculado em uma turma.';
+    if (values.id_coorientador && values.id_coorientador === values.id_orientador)
+      invalid.id_coorientador = 'Orientador e coorientador devem ser pessoas distintas.';
+    if (
+      manuscript &&
+      (manuscript.size > MAX_PDF_BYTES || !manuscript.name.toLowerCase().endsWith('.pdf'))
+    )
+      invalid.manuscrito = 'Selecione um PDF de até 50 MB.';
     if (values.modalidade === 'artigo') {
       if (!values.tipo_artigo)
         invalid.tipo_artigo = 'Informe se o artigo é Publicado ou A Submeter.';
@@ -201,6 +220,11 @@ export function Works({ onSessionEnded }: SessionProps) {
       document.getElementById(Object.keys(invalid)[0])?.focus();
       return;
     }
+    // Nothing changed since the last save: skip the request (and the advisors' notices).
+    if (work && !dirty && !manuscript && String(work.id_matricula) === values.id_matricula) {
+      setSuccess('Nenhuma alteração para salvar.');
+      return;
+    }
     setBusy(true);
     try {
       const r = await api.request<Work>(
@@ -219,7 +243,23 @@ export function Works({ onSessionEnded }: SessionProps) {
         },
         true,
       );
-      apply(r.body.data, r.etag || '');
+      const stage = r.body.data.id_etapa;
+      if (manuscript && stage) {
+        try {
+          const data = new FormData();
+          data.set('arquivo', manuscript);
+          await api.request(`/etapas/${stage}/manuscritos`, { method: 'POST', body: data }, true);
+          const updated = await api.request<Work>('/meu-trabalho', {}, true);
+          apply(updated.body.data, updated.etag || '');
+        } catch (e) {
+          // The work itself was saved; keep the chosen file so only the upload is retried.
+          apply(r.body.data, r.etag || '', true);
+          setDirty(true);
+          error(e);
+          setMessage(`Trabalho salvo, mas o manuscrito não foi enviado. ${failure(e)}`);
+          return;
+        }
+      } else apply(r.body.data, r.etag || '');
       setSuccess('Trabalho registrado com sucesso!');
     } catch (e) {
       error(e);
@@ -301,6 +341,8 @@ export function Works({ onSessionEnded }: SessionProps) {
   }
   function teacherSelect(key: 'id_orientador' | 'id_coorientador', label: string, role: string) {
     const assigned = work?.orientacoes.find((orientation) => orientation.papel === role);
+    // The same teacher cannot be both advisor and co-advisor.
+    const other = key === 'id_orientador' ? 'id_coorientador' : 'id_orientador';
     if (assigned) {
       return (
         <AcademicField name={key} label={label} error={errors[key]}>
@@ -320,11 +362,13 @@ export function Works({ onSessionEnded }: SessionProps) {
           <option value="" disabled={role === 'orientador'}>
             {role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}
           </option>
-          {teachers.map((t) => (
-            <option key={t.id_professor} value={t.id_professor}>
-              {t.nome}
-            </option>
-          ))}
+          {teachers
+            .filter((t) => String(t.id_professor) !== values[other])
+            .map((t) => (
+              <option key={t.id_professor} value={t.id_professor}>
+                {t.nome}
+              </option>
+            ))}
         </select>
       </AcademicField>
     );
@@ -370,22 +414,15 @@ export function Works({ onSessionEnded }: SessionProps) {
               </select>
             </AcademicField>
             <AcademicField name="id_matricula" label="Turma vinculada" error={errors.id_matricula}>
-              <select
+              <input
                 {...fieldProps('id_matricula', errors)}
-                value={values.id_matricula}
-                onChange={(e) => setValues({ ...values, id_matricula: e.target.value })}
-                disabled={busy}
-                required
-              >
-                <option value="" disabled>
-                  Selecione sua matrícula ativa
-                </option>
-                {enrollments.map((m) => (
-                  <option key={m.id_matricula} value={m.id_matricula}>
-                    {m.codigo_turma} · {m.periodo_letivo}
-                  </option>
-                ))}
-              </select>
+                value={
+                  membership
+                    ? `${membership.codigo_turma} · ${membership.periodo_letivo}`
+                    : 'Nenhuma matrícula ativa'
+                }
+                readOnly
+              />
             </AcademicField>
             <AcademicField name="nivel-trabalho" label="Nível da disciplina">
               <input
@@ -441,7 +478,27 @@ export function Works({ onSessionEnded }: SessionProps) {
               'Palavras-chave (opcional, até 10 termos separados por vírgula)',
               1100,
             )}
+            <AcademicField
+              name="manuscrito"
+              label="Manuscrito para a banca (PDF de até 50 MB)"
+              error={errors.manuscrito}
+            >
+              <input
+                {...fieldProps('manuscrito', errors)}
+                key={fileKey}
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={busy}
+                onChange={(e) => setManuscript(e.target.files?.[0])}
+              />
+            </AcademicField>
           </div>
+          {work?.versao_manuscrito && (
+            <p className="academic-hint">
+              Manuscrito enviado: versão {work.versao_manuscrito}. Selecione um novo PDF apenas para
+              substituí-lo.
+            </p>
+          )}
           {!enrollments.length && (
             <p className="academic-hint">
               Não há matrícula em turma ativa. Regularize seu vínculo em{' '}
@@ -457,13 +514,14 @@ export function Works({ onSessionEnded }: SessionProps) {
             <button className="primary" disabled={busy}>
               {busy ? 'Salvando…' : 'Salvar trabalho'}
             </button>
-            <button type="button" className="secondary" onClick={reload} disabled={busy}>
-              Recarregar trabalho e vínculos
-            </button>
+            {work && (
+              <button type="button" className="secondary" onClick={reload} disabled={busy}>
+                Recarregar trabalho e vínculos
+              </button>
+            )}
           </div>
         </form>
       )}
-      {own && work?.id_etapa && <ManuscriptUpload key={work.id_etapa} stage={work.id_etapa} />}
       {closed && (
         <ClosedOrientation
           link={closed}

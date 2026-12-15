@@ -58,7 +58,6 @@ export function DocumentsPanel({
   const [version, setVersion] = useState('');
   const [deadline, setDeadline] = useState('');
   const [corrections, setCorrections] = useState('');
-  const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [success, setSuccess] = useState('');
   const [deliveryMessage, setDeliveryMessage] = useState('');
@@ -117,10 +116,6 @@ export function DocumentsPanel({
       setMessage('Informe o prazo para envio das correções solicitadas.');
       return;
     }
-    if (state?.ata && !reason.trim()) {
-      setMessage('Informe a justificativa da reemissão.');
-      return;
-    }
     await action(async () => {
       const response = await api.request<DocumentState>(
         `/bancas/${defense.id_banca}/ata`,
@@ -130,7 +125,6 @@ export function DocumentsPanel({
           body: JSON.stringify({
             prazo: result === 'aprovado_com_correcoes' ? deadline || null : null,
             correcoes: corrections,
-            justificativa: state?.ata ? reason : undefined,
           }),
         },
         true,
@@ -141,7 +135,6 @@ export function DocumentsPanel({
       } else {
         setSuccess(response.body.message || 'Ata de Defesa gerada com sucesso!');
       }
-      setReason('');
     });
   }
   async function signed(event: FormEvent) {
@@ -223,19 +216,6 @@ export function DocumentsPanel({
                       value={deadline}
                       onChange={(event) => setDeadline(event.target.value)}
                       disabled={busy}
-                      required
-                    />
-                  </div>
-                )}
-                {state.ata && (
-                  <div className="field full">
-                    <label htmlFor="justificativa-ata">Justificativa da reemissão</label>
-                    <textarea
-                      id="justificativa-ata"
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                      disabled={busy}
-                      maxLength={2000}
                       required
                     />
                   </div>

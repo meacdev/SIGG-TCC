@@ -107,17 +107,14 @@ def register_cli(app):
     @click.option("--expira-em", help="ISO 8601 com fuso, por exemplo 2027-01-01T00:00:00Z.")
     @click.option("--departamento", help="Departamento/unidade; obrigatório para coordenador.")
     @click.option("--revogar", is_flag=True)
-    @click.option("--justificativa", required=True)
     @with_appcontext
-    def grant(email, perfil, id_curso, expira_em, departamento, revogar, justificativa):
+    def grant(email, perfil, id_curso, expira_em, departamento, revogar):
         """Grant/revoke privileges through a trusted administrator's terminal."""
         user = db.session.scalar(
             select(Usuario).where(Usuario.email_usuario == email.strip().lower()).with_for_update()
         )
         if not user or not user.ativo_usuario:
             raise click.ClickException("Usuário ativo não encontrado.")
-        if not justificativa.strip():
-            raise click.ClickException("Informe uma justificativa.")
         expiration = None
         if expira_em:
             try:
@@ -205,7 +202,7 @@ def register_cli(app):
             "usuario",
             user.id_usuario,
             {f"perfil_{perfil}": (old, bool(not revogar or remains))},
-            reason=f"{justificativa.strip()} (curso={id_curso})",
+            reason=f"curso={id_curso}" if id_curso else None,
         )
         db.session.commit()
         click.echo("Permissões atualizadas.")

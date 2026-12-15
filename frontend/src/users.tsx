@@ -560,7 +560,7 @@ function UserForm({
             type="tel"
             autoComplete="off"
             placeholder="(92) 99999-9999"
-            maxLength={30}
+            maxLength={19}
           />,
           true,
         )}
@@ -809,7 +809,7 @@ function AccountStatus({
         </button>
       </div>
       {changing && (
-        <ReasonDialog
+        <OperationDialog
           title={user.ativo_usuario ? 'Inativar conta?' : 'Reativar conta?'}
           description={
             user.ativo_usuario
@@ -820,13 +820,10 @@ function AccountStatus({
           danger={user.ativo_usuario}
           busy={busy}
           onClose={() => setChanging(false)}
-          onConfirm={async (justificativa) => {
+          onConfirm={async () => {
             setBlockers([]);
             try {
-              await onAct('/situacao', 'PATCH', {
-                ativo_usuario: !user.ativo_usuario,
-                justificativa,
-              });
+              await onAct('/situacao', 'PATCH', { ativo_usuario: !user.ativo_usuario });
             } catch (error) {
               const found = (error as ApiError).fields?.vinculos as unknown;
               if (Array.isArray(found)) setBlockers(found as Blocker[]);
@@ -1057,7 +1054,7 @@ function Profiles({
         </p>
       )}
       {granting && code && (
-        <ReasonDialog
+        <OperationDialog
           title={`Conceder ${profileLabel(code)}?`}
           description={
             byCourse
@@ -1067,8 +1064,8 @@ function Profiles({
           confirm="Confirmar concessão"
           busy={busy}
           onClose={() => setGranting(false)}
-          onConfirm={async (justificativa) => {
-            const body: Record<string, unknown> = { codigo_perfil: code, justificativa };
+          onConfirm={async () => {
+            const body: Record<string, unknown> = { codigo_perfil: code };
             if (byCourse) body.id_curso = Number(values.id_curso);
             if (code === 'coordenador')
               body.departamento_unidade = values.departamento_unidade.trim();
@@ -1092,18 +1089,17 @@ function Profiles({
         />
       )}
       {revoking && (
-        <ReasonDialog
+        <OperationDialog
           title={`Revogar ${revoking.label}?`}
           description="O usuário perde as permissões deste perfil imediatamente. O histórico de concessões é preservado."
           confirm="Confirmar revogação"
           danger
           busy={busy}
           onClose={() => setRevoking(null)}
-          onConfirm={(justificativa) =>
+          onConfirm={() =>
             onAct('/perfis/revogar', 'POST', {
               codigo_perfil: revoking.codigo_perfil,
               ...(revoking.id_curso ? { id_curso: revoking.id_curso } : {}),
-              justificativa,
             })
           }
         />
@@ -1112,8 +1108,8 @@ function Profiles({
   );
 }
 
-/** Operações sensíveis pedem justificativa, registrada na auditoria (RN 08). */
-function ReasonDialog({
+/** Operações sensíveis pedem confirmação; a auditoria registra autor, data e mudança. */
+function OperationDialog({
   title,
   description,
   confirm,
@@ -1128,22 +1124,15 @@ function ReasonDialog({
   danger?: boolean;
   busy: boolean;
   onClose: () => void;
-  onConfirm: (justificativa: string) => Promise<unknown>;
+  onConfirm: () => Promise<unknown>;
 }) {
-  const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (!reason.trim()) {
-      setError('Informe a justificativa da operação.');
-      return;
-    }
-    setError('');
     setMessage('');
     try {
-      await onConfirm(reason.trim());
+      await onConfirm();
       onClose();
     } catch (failed) {
       setMessage(failure(failed));
@@ -1154,18 +1143,6 @@ function ReasonDialog({
       <p>{description}</p>
       {message && <Notice message={message} />}
       <form onSubmit={submit} noValidate>
-        <AcademicField name="justificativa" label="Justificativa" error={error}>
-          <textarea
-            id="justificativa"
-            aria-invalid={!!error}
-            aria-describedby={error ? 'justificativa-error' : undefined}
-            maxLength={1000}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            disabled={busy}
-            required
-          />
-        </AcademicField>
         <div className="dialog-actions">
           <button type="button" className="secondary" onClick={onClose} disabled={busy}>
             Cancelar

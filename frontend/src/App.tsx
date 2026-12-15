@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
-import { Field, Icon, Notice, Password, inputA11y, type IconName } from './components';
-import type { Course, FieldErrors, FormValues, User } from './types';
 import {
-  contactInput,
-  PASSWORD_RULE,
-  emptyForm,
-  fromUser,
-  payload,
-  validEmail,
-  validate,
-} from './validation';
+  Field,
+  Icon,
+  Notice,
+  Password,
+  PasswordRules,
+  inputA11y,
+  type IconName,
+} from './components';
+import type { Course, FieldErrors, FormValues, User } from './types';
+import { contactInput, emptyForm, fromUser, payload, validEmail, validate } from './validation';
 import { RecoveryForm } from './RecoveryForm';
 import { Classes } from './classes';
 import { Enrollments } from './enrollments';
@@ -714,12 +714,17 @@ function AccountForm({
               type="tel"
               autoComplete="tel"
               placeholder="(92) 99999-9999"
-              maxLength={30}
+              maxLength={19}
             />
           </Field>
           {!original && (
             <>
-              <Field name="senha" label="Senha" errors={errors} hint={PASSWORD_RULE}>
+              <Field
+                name="senha"
+                label="Senha"
+                errors={errors}
+                hint={<PasswordRules value={values.senha} />}
+              >
                 <Password
                   {...field('senha', true)}
                   label="Senha"

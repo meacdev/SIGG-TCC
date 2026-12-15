@@ -56,7 +56,7 @@ def institutional_email(address):
 
 
 PASSWORD_RULE = (
-    "A senha deve ter de 8 a 128 caracteres, com ao menos 1 letra maiúscula, "
+    "A senha deve ter no mínimo 8 caracteres, com ao menos 1 letra maiúscula, "
     "1 número e 1 caractere especial."
 )
 

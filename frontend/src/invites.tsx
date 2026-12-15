@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { failure } from './academic';
-import { Field, Icon, Notice, Password, inputA11y } from './components';
+import { Field, Icon, Notice, Password, PasswordRules, inputA11y } from './components';
 import { formatDate } from './admin-users';
 import { forgetLinkToken, linkToken } from './link-token';
 import { PASSWORD_RULE, validPassword } from './validation';
@@ -104,7 +104,12 @@ export function AcceptInvite({ onAccepted }: { onAccepted: (email: string) => vo
           <p className="muted">
             Convite válido até {formatDate(invitation.data_expiracao_convite, true)}.
           </p>
-          <Field name="nova_senha" label="Nova senha" errors={errors} hint={PASSWORD_RULE}>
+          <Field
+            name="nova_senha"
+            label="Nova senha"
+            errors={errors}
+            hint={<PasswordRules value={password} />}
+          >
             <Password
               {...inputA11y('nova_senha', errors, true)}
               label="Nova senha"

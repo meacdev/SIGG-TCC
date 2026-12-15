@@ -8,7 +8,7 @@ Esta entrega considera o levantamento completo de requisitos, a planilha de RNFs
 | --- | --- |
 | SQL e dicionário | A versão atualizada (`TCC_atualizado.sql`, 41 tabelas, e dicionário de 09/11/2026) foi aplicada pela migração 009, que renomeia as tabelas sem perder dados e acrescenta colunas, tabelas, índices e CHECKs. Desvios intencionais do script estão em `MODELO-DADOS.md`. |
 | Titulação no UC01 | O UC lista estudantes entre os atores e exige titulação para todos. O banco armazena titulação em `professor`; os valores são Especialista, Mestre e Doutor (RF20.2.1). Foi aplicada a exigência somente a professores. Estudantes informam matrícula e curso, exigidos pela tabela `estudante`. |
-| Perfis no cadastro | A autodeclaração de docente não concede permissões. Somente o papel aluno é concedido automaticamente no cadastro de estudante. Papéis docentes são concedidos por CLI, com justificativa, e respeitam expiração e vínculos acadêmicos. |
+| Perfis no cadastro | A autodeclaração de docente não concede permissões. Somente o papel aluno é concedido automaticamente no cadastro de estudante. Papéis docentes são concedidos por CLI e respeitam expiração e vínculos acadêmicos. |
 | UC01 RN03 | A regra referencia M01 para e-mail duplicado, mas o catálogo contém M04 para esse erro. A API utiliza `409 UC_01_M04`. |
 | Prefixos do UC13 | Fluxos e mensagens usam prefixos de UC01/UC02 copiados de outros casos. A API normaliza os códigos para UC13, mantendo o texto das mensagens de sucesso e conta inexistente. |
 | Divulgação de conta inexistente | O login mantém a mensagem de conta inexistente explicitamente solicitada pelo UC13. Isso revela se um e-mail está cadastrado; há limite de tentativas e trabalho de hash para contas ausentes. Na recuperação, a resposta é genérica para reduzir essa exposição. |
@@ -40,7 +40,7 @@ Esta entrega considera o levantamento completo de requisitos, a planilha de RNFs
 | RF05 | Substituição de orientação; orientacao, auditoria | Implementado: troca ou desvinculação pela gestão da turma, com justificativa, histórico e aviso ao docente substituído. Ver `RF05-RF15-RF18.md` |
 | RF06 | Perfil docente; docente, area_conhecimento, professor_area | Titulação, áreas e Lattes implementados no cadastro e na edição própria |
 | RF07 | Reuniões; ata_orientacao, etapa_trabalho | UC05 implementa atas, histórico e assiduidade; UC13 acrescenta matriz filtrável por turma, seleção individual/em lote, cobrança confirmada, revalidação e auditoria |
-| RF08 | Rubrica oficial fixa (somente consulta); rubrica, criterio_rubrica | Implementado: componentes, critérios, pesos e descritores da planilha da disciplina; não parametrizável |
+| RF08 | Rubrica oficial fixa (exibida na ficha de avaliação); rubrica, criterio_rubrica | Implementado: componentes, critérios, pesos e descritores da planilha da disciplina; não parametrizável |
 | RF09 | Agendamento; banca | Futuro; validar aluno/etapa, horários, local e conflitos |
 | RF10 | Examinadores; docente, membro_banca | Cadastro docente externo básico disponível; constituição da banca é futura |
 | RF11 | E-mail e calendário; notificacao, banca | Transporte SMTP reutilizável; convites, lembretes e ICS são futuros |
@@ -68,7 +68,7 @@ Os dois índices de orientação foram corrigidos na migração 006 para permiti
 | RNF02: sucesso de tarefa ≥90%, erros <3%, SUS ≥80 | Erros JSON com campos, códigos consistentes, validação server-side, prevenção de edição perdida | SUS e sucesso de tarefa exigem frontend e usuários reais |
 | RNF03: WCAG 2.1 AA | Contrato de erros e catálogo para interfaces acessíveis | A API não é interface gráfica; React precisa de teclado, contraste, labels, foco e auditoria Axe/Lighthouse/manual |
 | RNF04: RBAC, Argon2/bcrypt, sessão por inatividade de 20 min | Argon2id; JWT; sessões persistidas; refresh rotativo; papéis e vínculos vigentes; credenciais em .env; limites e CORS explícito | Exige HTTPS, Redis compartilhado e análise de segurança no deployment; não equivale a certificação “zero OWASP” |
-| RNF05: 100% das ações críticas auditadas, retenção ≥5 anos | Escritas de cadastro, permissões e turmas auditadas na mesma transação; detalhes por campo; triggers bloqueiam UPDATE/DELETE/TRUNCATE | Ator CLI usa NULL e justificativa; retenção e backup são obrigações de operação; proprietário/superusuário pode desabilitar triggers |
+| RNF05: 100% das ações críticas auditadas, retenção ≥5 anos | Escritas de cadastro, permissões e turmas auditadas na mesma transação; detalhes por campo; triggers bloqueiam UPDATE/DELETE/TRUNCATE | Ator CLI usa NULL; retenção e backup são obrigações de operação; proprietário/superusuário pode desabilitar triggers |
 | RNF06: uptime ≥99,5%, MTTR <1 h, backups diários | Readiness/liveness, tratamento de indisponibilidade, transações, backup e agendamento Windows fornecidos | Agendamento é explícito; SLA, monitoramento e ensaio de restauração dependem de infraestrutura |
 | RNF07: módulos desacoplados; cobertura ≥80% | Factory, blueprints, serviços, modelos, configuração, validação, auditoria, transporte de e-mail e suíte automatizada com cobertura mínima | SQLite rápido + PostgreSQL real com esquema fornecido e migração; CI exige cobertura |
 | RNF08: ICS, PDF e CSV compatíveis | API JSON e contrato OpenAPI para integração React | Relatórios do RF18 exportam PDF e CSV; calendário depende do RF11 |

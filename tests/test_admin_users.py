@@ -30,8 +30,6 @@ def admin(app, signup, login):
             user["email_usuario"],
             "--perfil",
             "administrador",
-            "--justificativa",
-            "Primeiro administrador",
         ]
     )
     assert result.exit_code == 0, result.output + str(result.exception)
@@ -259,17 +257,13 @@ def test_email_change_of_pending_account_replaces_invite(app, client, admin, pas
 
 def test_status_rules(app, client, admin, teacher, created_class, signup, login, password):
     own = client.get(f"{BASE}/{admin['id_usuario']}", headers=admin["headers"])
-    body = {"ativo_usuario": False, "justificativa": "Desligamento"}
+    body = {"ativo_usuario": False}
     response = client.patch(
         f"{BASE}/{admin['id_usuario']}/situacao", json=body, headers=versioned(admin, own)
     )
     assert response.status_code == 409 and error_code(response) == "UC_14_M11"
     target = f"{BASE}/{teacher['id_usuario']}"
     current = client.get(target, headers=admin["headers"])
-    missing = client.patch(
-        f"{target}/situacao", json={"ativo_usuario": False}, headers=versioned(admin, current)
-    )
-    assert error_code(missing) == "UC_14_M09"
     blocked = client.patch(f"{target}/situacao", json=body, headers=versioned(admin, current))
     assert blocked.status_code == 409 and error_code(blocked) == "UC_14_M12"
     assert blocked.json["error"]["fields"]["vinculos"][0]["tipo"] == "turma"
@@ -289,7 +283,7 @@ def test_status_rules(app, client, admin, teacher, created_class, signup, login,
     assert denied.status_code == 403
     back = client.patch(
         f"{other_url}/situacao",
-        json={"ativo_usuario": True, "justificativa": "Retorno"},
+        json={"ativo_usuario": True},
         headers=versioned(admin, done),
     )
     assert back.json["data"]["professor"]["ativo_professor"] is True
@@ -304,10 +298,9 @@ def test_grant_validation(client, admin, signup):
     teacher = create(client, admin, docente())
     future = (utcnow() + timedelta(days=30)).isoformat()
     past = (utcnow() - timedelta(days=1)).isoformat()
-    base = {"codigo_perfil": "professor_disciplina", "id_curso": 1, "justificativa": "Portaria"}
+    base = {"codigo_perfil": "professor_disciplina", "id_curso": 1}
     cases = [
-        (teacher, {"codigo_perfil": "professor_disciplina", "justificativa": "x"}, "UC_14_M02"),
-        (teacher, {**base, "justificativa": " "}, "UC_14_M09"),
+        (teacher, {"codigo_perfil": "professor_disciplina"}, "UC_14_M02"),
         (teacher, {**base, "data_expiracao": past}, "UC_14_M10"),
         (teacher, {**base, "data_expiracao": "ontem"}, "UC_14_M03"),
         (student, base, "UC_14_M07"),
@@ -319,7 +312,6 @@ def test_grant_validation(client, admin, signup):
             {
                 "codigo_perfil": "administrador",
                 "data_expiracao": future,
-                "justificativa": "Portaria",
             },
             "UC_14_M03",
         ),
@@ -345,7 +337,6 @@ def test_course_roles_are_granted_and_revoked_per_course(
             json={
                 "codigo_perfil": "professor_disciplina",
                 "id_curso": course,
-                "justificativa": "Designação",
             },
             headers=versioned(admin, current),
         )
@@ -355,7 +346,7 @@ def test_course_roles_are_granted_and_revoked_per_course(
     body = {**class_payload, "id_professor_responsavel": user["id_usuario"]}
     assert client.post("/api/v1/turmas", json=body, headers=auth).status_code == 201
 
-    revoke = {"codigo_perfil": "professor_disciplina", "id_curso": 1, "justificativa": "Fim"}
+    revoke = {"codigo_perfil": "professor_disciplina", "id_curso": 1}
     current = client.post(
         f"{target}/perfis/revogar", json=revoke, headers=versioned(admin, current)
     )
@@ -383,7 +374,7 @@ def test_expired_grant_does_not_revive_old_course(app, client, admin, signup):
     user = signup()
     target = f"{BASE}/{user['id_usuario']}"
     current = client.get(target, headers=admin["headers"])
-    grant = {"codigo_perfil": "professor_disciplina", "id_curso": 1, "justificativa": "Designação"}
+    grant = {"codigo_perfil": "professor_disciplina", "id_curso": 1}
     current = client.post(f"{target}/perfis", json=grant, headers=versioned(admin, current))
     with app.app_context():
         profile = db.session.scalar(
@@ -414,28 +405,27 @@ def test_coordinator_and_administrator_roles(app, client, admin, signup, login):
             "codigo_perfil": "coordenador",
             "id_curso": 1,
             "departamento_unidade": "EST",
-            "justificativa": "Portaria",
         },
         headers=versioned(admin, current),
     )
     assert current.json["data"]["vinculos_curso"][0]["coordenador"] is True
     current = client.post(
         f"{target}/perfis",
-        json={"codigo_perfil": "administrador", "justificativa": "Secretaria"},
+        json={"codigo_perfil": "administrador"},
         headers=versioned(admin, current),
     )
     assert "administrador" in current.json["data"]["perfis"]
     assert client.get(BASE, headers=headers(login(user)["access_token"])).status_code == 200
     current = client.post(
         f"{target}/perfis/revogar",
-        json={"codigo_perfil": "administrador", "justificativa": "Fim"},
+        json={"codigo_perfil": "administrador"},
         headers=versioned(admin, current),
     )
     assert "administrador" not in current.json["data"]["perfis"]
     own = client.get(f"{BASE}/{admin['id_usuario']}", headers=admin["headers"])
     denied = client.post(
         f"{BASE}/{admin['id_usuario']}/perfis/revogar",
-        json={"codigo_perfil": "administrador", "justificativa": "Fim"},
+        json={"codigo_perfil": "administrador"},
         headers=versioned(admin, own),
     )
     assert denied.status_code == 409 and error_code(denied) == "UC_14_M11"
@@ -529,7 +519,7 @@ def test_active_advising_blocks_inactivation(app, client, admin, teacher):
     current = client.get(url, headers=admin["headers"])
     blocked = client.patch(
         f"{url}/situacao",
-        json={"ativo_usuario": False, "justificativa": "Desligamento"},
+        json={"ativo_usuario": False},
         headers=versioned(admin, current),
     )
     assert error_code(blocked) == "UC_14_M12"
@@ -596,12 +586,8 @@ def test_teacher_base_profile_follows_registration(client, admin):
     assert by_kind <= by_profile
     url = f"{BASE}/{teacher.json['data']['id_usuario']}/perfis"
     auth = versioned(admin, teacher)
-    granted = client.post(
-        url, json={"codigo_perfil": "professor", "justificativa": "x"}, headers=auth
-    )
-    revoked = client.post(
-        f"{url}/revogar", json={"codigo_perfil": "professor", "justificativa": "x"}, headers=auth
-    )
+    granted = client.post(url, json={"codigo_perfil": "professor"}, headers=auth)
+    revoked = client.post(f"{url}/revogar", json={"codigo_perfil": "professor"}, headers=auth)
     assert error_code(granted) == error_code(revoked) == "UC_14_M03"
 
 
