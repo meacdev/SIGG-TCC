@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './components';
+import { StudentCorrections } from './corrections';
+import { StudentFinalDeposit } from './final-deposit';
 import { failure, gradeText, type Defense } from './defenses';
 import { decimal } from './official-rubric';
 
@@ -56,7 +58,6 @@ export function DocumentsPanel({
   const [version, setVersion] = useState('');
   const [deadline, setDeadline] = useState('');
   const [corrections, setCorrections] = useState('');
-  const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [success, setSuccess] = useState('');
   const [deliveryMessage, setDeliveryMessage] = useState('');
@@ -115,10 +116,6 @@ export function DocumentsPanel({
       setMessage('Informe o prazo para envio das correções solicitadas.');
       return;
     }
-    if (state?.ata && !reason.trim()) {
-      setMessage('Informe a justificativa da reemissão.');
-      return;
-    }
     await action(async () => {
       const response = await api.request<DocumentState>(
         `/bancas/${defense.id_banca}/ata`,
@@ -128,7 +125,6 @@ export function DocumentsPanel({
           body: JSON.stringify({
             prazo: result === 'aprovado_com_correcoes' ? deadline || null : null,
             correcoes: corrections,
-            justificativa: state?.ata ? reason : undefined,
           }),
         },
         true,
@@ -139,7 +135,6 @@ export function DocumentsPanel({
       } else {
         setSuccess(response.body.message || 'Ata de Defesa gerada com sucesso!');
       }
-      setReason('');
     });
   }
   async function signed(event: FormEvent) {
@@ -221,19 +216,6 @@ export function DocumentsPanel({
                       value={deadline}
                       onChange={(event) => setDeadline(event.target.value)}
                       disabled={busy}
-                      required
-                    />
-                  </div>
-                )}
-                {state.ata && (
-                  <div className="field full">
-                    <label htmlFor="justificativa-ata">Justificativa da reemissão</label>
-                    <textarea
-                      id="justificativa-ata"
-                      value={reason}
-                      onChange={(event) => setReason(event.target.value)}
-                      disabled={busy}
-                      maxLength={2000}
                       required
                     />
                   </div>
@@ -412,8 +394,16 @@ export function StudentDocuments({
     <section className="defense-portal">
       <div className="page-intro">
         <span className="eyebrow">DOCUMENTOS ACADÊMICOS</span>
+        <h2>Atas e correções</h2>
+        <p>
+          Envie as correções solicitadas pela banca, acompanhe a liberação da ata assinada e faça a
+          entrega definitiva do TCC 2.
+        </p>
+      </div>
+      <StudentCorrections onSessionEnded={onSessionEnded} />
+      <div className="section-heading">
+        <span>02</span>
         <h2>Minhas atas</h2>
-        <p>Acompanhe a liberação dos documentos do seu trabalho.</p>
       </div>
       {message && <Notice message={message} />}
       {!items.length && !message && (
@@ -443,6 +433,7 @@ export function StudentDocuments({
           </button>
         </article>
       ))}
+      <StudentFinalDeposit onSessionEnded={onSessionEnded} />
     </section>
   );
 }

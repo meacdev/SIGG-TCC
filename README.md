@@ -2,7 +2,7 @@
 
 Sistema de Gestão de TCC: API REST em Python/Flask (`backend/`) e interface React/TypeScript (`frontend/`).
 
-O sistema cobre cadastro e login com recuperação de senha por e-mail (UC01–UC02), turmas (UC03), matrículas (UC04), atas de orientação (UC05), trabalhos (UC06) e o monitoramento de prazos (UC13). Também cobre a organização de defesas, a avaliação pela rubrica oficial, a ata e os documentos da banca. A ordem de dependência dos módulos acadêmicos é **UC03 → UC04 → UC06 → UC05**. Detalhes em [UC03](docs/UC03.md), [UC04](docs/UC04.md), [UC05](docs/UC05.md), [UC06](docs/UC06.md), [UC13](docs/UC13.md) e [Defesas (TP03)](docs/TP03-DEFESAS.md).
+O sistema cobre cadastro e login com recuperação de senha por e-mail (UC01–UC02), turmas (UC03), matrículas (UC04), atas de orientação (UC05), trabalhos (UC06) e o monitoramento de prazos (UC13). Também cobre a organização de defesas, a avaliação pela rubrica oficial, a ata e os documentos da banca, além da validação das correções pós-defesa pelo orientador (UC11) e do dashboard por perfil e vínculo (UC12). A gestão da disciplina conta ainda com a troca de orientador, a entrega definitiva do TCC 2 e os relatórios em PDF e CSV ([RF05, RF15 e RF18](docs/RF05-RF15-RF18.md)). A ordem de dependência dos módulos acadêmicos é **UC03 → UC04 → UC06 → UC05**. Detalhes em [UC03](docs/UC03.md), [UC04](docs/UC04.md), [UC05](docs/UC05.md), [UC06](docs/UC06.md), [UC11](docs/UC11.md), [UC12](docs/UC12.md), [UC13](docs/UC13.md) e [Defesas (TP03)](docs/TP03-DEFESAS.md).
 
 Tecnologias: SQLAlchemy, PostgreSQL, Flask-JWT-Extended, Argon2id, python-dotenv, React, Vite e Vitest. A aplicação não cria tabelas ao iniciar: o esquema evolui por migrações SQL versionadas em `backend/sql/migrations/`. O banco segue o [modelo de dados atualizado](docs/MODELO-DADOS.md).
 
@@ -61,7 +61,7 @@ yarn db:seed
 yarn db:check
 ```
 
-`db:upgrade` aplica, em uma transação e com lock, todas as migrações pendentes de `backend/sql/migrations/` (hoje 001 e 005 a 011). Migrações já aplicadas têm o checksum conferido. Faça backup antes de atualizar um banco com dados. A migração aborta, sem apagar registros, se houver e-mails que diferem só por maiúsculas ou códigos equivalentes no mesmo período: resolva essas duplicatas antes.
+`db:upgrade` aplica, em uma transação e com lock, todas as migrações pendentes de `backend/sql/migrations/` (hoje 001 e 005 a 013). Migrações já aplicadas têm o checksum conferido. Faça backup antes de atualizar um banco com dados. A migração aborta, sem apagar registros, se houver e-mails que diferem só por maiúsculas ou códigos equivalentes no mesmo período: resolva essas duplicatas antes.
 
 Crie cada curso uma única vez. `db:check` confere a conexão e a estrutura sem criar dados.
 
@@ -88,14 +88,15 @@ Crie a conta docente pela tela de cadastro. Ela entra e edita o próprio perfil,
 
 ```powershell
 # Substitua e-mails, ID do curso e departamento pelos valores reais
-.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email docente@instituicao.edu.br --perfil professor_disciplina --id-curso 1 --justificativa "Designação para ministrar TCC"
-.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email coordenador@instituicao.edu.br --perfil coordenador --id-curso 1 --departamento "Departamento de Computação" --justificativa "Portaria de coordenação"
+.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email docente@instituicao.edu.br --perfil professor_disciplina --id-curso 1
+.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email coordenador@instituicao.edu.br --perfil coordenador --id-curso 1 --departamento "Departamento de Computação"
 ```
 
 - `professor_disciplina` e `coordenador` exigem professor **interno** com cadastro ativo. `--departamento` é obrigatório para o coordenador quando o vínculo ainda não o possui.
-- O professor gerencia as próprias turmas nos cursos com vínculo vigente. O coordenador gerencia as turmas dos cursos que coordena e pode autorizar professores desses cursos.
-- `--revogar` expira o papel **global do usuário**, não só o vínculo com o curso indicado. `--expira-em` aceita data ISO 8601 futura com fuso.
-- Toda concessão e revogação exige justificativa e gera auditoria com ator de sistema (`id_usuario=NULL`).
+- O professor gerencia as próprias turmas nos cursos em que tem o papel. O coordenador gerencia as turmas dos cursos que coordena e pode autorizar professores desses cursos.
+- `--revogar` retira o papel do curso indicado. O perfil do usuário só expira quando não restar curso com esse papel. `--expira-em` aceita data ISO 8601 futura com fuso.
+- O primeiro administrador também é criado aqui, com `--perfil administrador` e sem curso. Os demais são concedidos pela API do UC14 (`docs/UC14.md`).
+- Toda concessão e revogação gera auditoria com ator de sistema (`id_usuario=NULL`).
 
 ## Comandos
 

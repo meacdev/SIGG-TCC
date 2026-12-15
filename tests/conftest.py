@@ -89,7 +89,7 @@ def signup(client, password):
     def register(**overrides):
         payload = {
             "nome_usuario": "Professor Teste",
-            "email_usuario": f"{uuid4().hex}@example.com",
+            "email_usuario": f"{uuid4().hex}@uea.edu.br",
             "senha": password,
             "titulacao_professor": "mestre",
         }
@@ -130,6 +130,7 @@ def teacher(app, signup, login):
             ProfessorCurso(
                 id_professor=user["id_usuario"],
                 id_curso=1,
+                professor_disciplina_professor_curso=True,
                 data_inicio_professor_curso=utcnow().date() - timedelta(days=1),
             )
         )

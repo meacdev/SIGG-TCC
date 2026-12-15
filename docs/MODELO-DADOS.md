@@ -27,6 +27,7 @@ A migração roda em uma única transação. Se falhar, nada é alterado.
 - Titulação: `mestre` → `Mestre` (domínio `Especialista`, `Mestre`, `Doutor`).
 - Modalidade: `artigo_publicado`/`artigo_a_submeter` → `modalidade_trabalho_tcc = 'artigo'` + `tipo_artigo_trabalho_tcc = 'publicado'/'a_submeter'`.
 - Perfil `aluno` → `estudante`.
+- Migração 013 (CR-2026-0005 e CR-2026-0006): perfil `professor` criado e concedido a todo docente; perfis `orientador` e `avaliador` removidos com suas concessões. Os papéis continuam em `orientacao` e `membro_banca`.
 
 Registros antigos de `auditoria` continuam com `entidade_auditoria = 'trabalho'`/`'reuniao_orientacao'`: a auditoria é imutável. Registros novos usam `trabalho_tcc`/`ata_orientacao`.
 
@@ -57,6 +58,12 @@ Registros antigos de `auditoria` continuam com `entidade_auditoria = 'trabalho'`
 - **CPF e telefone (RF20.1).** `cpf_usuario` e `telefone_usuario` são opcionais no cadastro e na edição do perfil (`null` ou `""` apaga). O CPF aceita pontuação, é validado pelos dígitos verificadores e gravado com 11 dígitos; duplicado retorna `409 CPF_DUPLICADO`. O telefone aceita `+`, espaços, parênteses e hífens e é gravado só com dígitos (10 a 13, com DDD).
 - **Bloqueio de login (RF21.1.3).** Cada senha errada soma 1 em `tentativas_login_usuario`. Na 5ª, `bloqueado_ate_usuario` recebe agora + 15 min e o login responde `423 CONTA_BLOQUEADA`, mesmo com a senha certa, até o prazo acabar. Expirado o prazo, a contagem recomeça; login correto e redefinição de senha zeram contagem e bloqueio. O bloqueio é auditado (`bloqueio_login`).
 - **Política de senha (RF21.1.1).** 8 a 128 caracteres, com ao menos 1 letra maiúscula, 1 número e 1 caractere especial (qualquer caractere que não seja letra ou número, inclusive espaço). Vale para cadastro e redefinição; senhas antigas continuam aceitas no login.
+
+## Migrações 015 e 016 (RF05 e RF15)
+
+- `solicitacao_ficha_catalografica`: criada na 015 e removida na 016. A ficha catalográfica só precisa estar no PDF final.
+- `uq_entrega_final_pendente`: uma única entrega definitiva aguardando conferência por etapa.
+- `ix_orientacao_professor_encerrada`: consulta dos vínculos encerrados de cada docente.
 
 ## Ainda não usado pela API
 

@@ -2,6 +2,7 @@
 
 import secrets
 import sys
+import tempfile
 from pathlib import Path
 
 from flask import jsonify, request
@@ -25,6 +26,8 @@ app = create_app(
         "CORS_ORIGINS": [],
         "SMTP_HOST": "",
         "SMTP_FROM": "",
+        # Seeded PDFs live in a throwaway folder, never in instance/private.
+        "PRIVATE_STORAGE_DIR": tempfile.mkdtemp(prefix="sigg-e2e-"),
         "MAIL_SENDER": lambda address, subject, content: outbox.update({address: content}),
     }
 )
@@ -50,6 +53,15 @@ with app.app_context():
     from seed_monitoring import seed as seed_monitoring
 
     seed_monitoring(app)
+    from seed_admin import seed as seed_admin
+
+    seed_admin(app)
+    from seed_corrections import seed as seed_corrections
+
+    seed_corrections(app)
+    from seed_dashboard import seed as seed_dashboard
+
+    seed_dashboard(app)
 
 if __name__ == "__main__":
     # A single worker keeps the same in-memory database throughout the test run.

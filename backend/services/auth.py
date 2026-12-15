@@ -92,7 +92,12 @@ def request_reset(address):
     recovery_id = str(uuid4())
     user = db.session.scalar(
         select(Usuario)
-        .where(Usuario.email_usuario == address, Usuario.ativo_usuario.is_(True))
+        .where(
+            Usuario.email_usuario == address,
+            Usuario.ativo_usuario.is_(True),
+            # UC14 RN 03: a pre-registered account defines its password through the invite.
+            Usuario.hash_senha_usuario.is_not(None),
+        )
         .with_for_update()
     )
     if user:
@@ -104,7 +109,7 @@ def request_reset(address):
             )
             .values(usada_em=now)
         )
-        code = "".join(secrets.choice("0123456789") for _ in range(10))
+        code = "".join(secrets.choice("0123456789") for _ in range(6))
         db.session.add(
             RecuperacaoSenha(
                 id_recuperacao=recovery_id,
@@ -137,7 +142,7 @@ def recovery(data):
 
 def verify_reset(data):
     record = recovery(data)
-    code = v.text(data["codigo"], "codigo", 10, 10)
+    code = v.text(data["codigo"], "codigo", 6, 6)
     if record.hash_token_redefinicao:
         raise APIError(422, "RECUPERACAO_INVALIDA", "O código já foi utilizado.")
     if not hmac.compare_digest(

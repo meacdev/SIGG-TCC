@@ -252,9 +252,6 @@ def emit(banca, data):
                 "CORRECOES_INICIADAS",
                 "Não é possível reemitir a ata após o início das correções.",
             )
-        justification = v.text(data.get("justificativa"), "justificativa", 2000)
-    else:
-        justification = "Primeira emissão da ata"
     version = previous.versao_ata_defesa + 1 if previous else 1
     turma = db.session.get(Turma, banca.etapa.matricula.id_turma)
     course = db.session.get(Curso, turma.id_curso)
@@ -400,7 +397,13 @@ def emit(banca, data):
         banca.situacao_banca = "concluida"
         banca.data_conclusao_banca = utcnow()
         banca.versao_banca += 1
-        audit(g.user.id_usuario, "ata_emitida", "banca", banca.id_banca, reason=justification)
+        audit(
+            g.user.id_usuario,
+            "ata_emitida",
+            "banca",
+            banca.id_banca,
+            reason="Primeira emissão da ata" if version == 1 else f"Reemissão, versão {version}",
+        )
         db.session.commit()
     except Exception:
         pdf_storage.discard(files)

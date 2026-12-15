@@ -77,13 +77,19 @@ def deliver(ids=None):
     query = select(Notification.id_notificacao).where(
         Notification.tipo_notificacao.in_(
             [
+                "confirmacao_matricula",
                 "remocao_matricula",
                 "convite_orientacao",
+                "orientacao_encerrada",
                 "ata_reuniao",
                 "cobranca_inatividade",
                 "convite_banca",
                 "reagendamento_banca",
                 "lembrete_banca",
+                "correcao_enviada",
+                "parecer_correcao",
+                "entrega_final_enviada",
+                "parecer_entrega_final",
             ]
         ),
         eligible,

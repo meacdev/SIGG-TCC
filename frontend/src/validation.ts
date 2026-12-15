@@ -26,24 +26,69 @@ export const parseAreas = (value: string) => [
       .filter(Boolean),
   ),
 ];
+export const INSTITUTIONAL_DOMAIN = 'uea.edu.br';
+export const institutional = (email: string) =>
+  email.trim().toLowerCase().endsWith(`@${INSTITUTIONAL_DOMAIN}`);
 export const validEmail = (email: string) => /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email.trim());
 
 // RF21.1.1: 8 to 128 characters with an uppercase letter, a digit and a special character.
-export const PASSWORD_RULE =
-  'Use de 8 a 128 caracteres, com ao menos 1 letra maiúscula, 1 número e 1 caractere especial.';
+// The 128-character ceiling is enforced by the inputs' maxLength, so only the minimum is shown.
+export const PASSWORD_RULES = [
+  { label: 'No mínimo 8 caracteres', met: (value: string) => value.length >= 8 },
+  { label: 'Ao menos 1 letra maiúscula', met: (value: string) => /\p{Lu}/u.test(value) },
+  { label: 'Ao menos 1 número', met: (value: string) => /\p{Nd}/u.test(value) },
+  {
+    label: 'Ao menos 1 caractere especial',
+    met: (value: string) => /[^\p{L}\p{N}]/u.test(value),
+  },
+];
+export const PASSWORD_RULE = 'A senha não atende aos requisitos destacados em vermelho.';
 export const validPassword = (value: string) =>
-  value.length >= 8 &&
-  value.length <= 128 &&
-  /\p{Lu}/u.test(value) &&
-  /\p{Nd}/u.test(value) &&
-  /[^\p{L}\p{N}]/u.test(value);
+  value.length <= 128 && PASSWORD_RULES.every((rule) => rule.met(value));
 
 export const digits = (value: string) => value.replace(/\D/g, '');
 
+export function contactInput(field: string, value: string) {
+  if (field === 'cpf_usuario') {
+    const cpf = digits(value).slice(0, 11);
+    const base = [cpf.slice(0, 3), cpf.slice(3, 6), cpf.slice(6, 9)].filter(Boolean).join('.');
+    return cpf.length > 9 ? `${base}-${cpf.slice(9)}` : base;
+  }
+  if (field === 'telefone_usuario') return phoneMask(value);
+  return value;
+}
+
+/**
+ * RF20.1: masks the phone while typing, so it never exceeds what the API accepts:
+ * (DDD) + 8 or 9 digits, or "+" and a two-digit country code before it (up to 13 digits).
+ */
+export function phoneMask(value: string) {
+  const international = value.trim().startsWith('+');
+  let rest = digits(value).slice(0, international ? 13 : 11);
+  let country = '';
+  if (international) {
+    country = `+${rest.slice(0, 2)}`;
+    rest = rest.slice(2);
+    if (!rest) return country;
+    country += ' ';
+  }
+  if (!rest) return '';
+  const area = rest.slice(0, 2);
+  const number = rest.slice(2);
+  if (!number) return `${country}(${area}`;
+  const split = number.length > 8 ? 5 : 4;
+  const local = number.length > 4 ? `${number.slice(0, split)}-${number.slice(split)}` : number;
+  return `${country}(${area}) ${local}`;
+}
+
+export const formatPhone = (value: string | null) =>
+  value ? phoneMask(value.length > 11 ? `+${value}` : value) : '';
+
 // RF20.1 / ck_usuario_cpf: 11 digits with valid check digits.
 export function validCpf(value: string) {
-  if (!/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(value.trim())) return false;
+  if (!/^[0-9.\s-]+$/.test(value)) return false;
   const cpf = digits(value);
+  if (cpf.length !== 11) return false;
   if (new Set(cpf).size === 1) return false;
   return [9, 10].every((size) => {
     const total = [...cpf.slice(0, size)].reduce(
@@ -70,7 +115,7 @@ export function fromUser(user: User): FormValues {
     nome_usuario: user.nome_usuario,
     email_usuario: user.email_usuario,
     cpf_usuario: formatCpf(user.cpf_usuario),
-    telefone_usuario: user.telefone_usuario || '',
+    telefone_usuario: formatPhone(user.telefone_usuario),
     tipo_cadastro: user.professor ? 'professor' : 'estudante',
     titulacao_professor: user.professor?.titulacao_professor || '',
     tipo_professor: user.professor?.tipo_professor || 'interno',
@@ -82,15 +127,31 @@ export function fromUser(user: User): FormValues {
   };
 }
 
+export function nameIssue(value: string, previous?: string) {
+  const name = value.trim();
+  if (name.length < 3 || name.length > 100) return 'Use de 3 a 100 caracteres.';
+  if (name !== previous && (!/\p{L}/u.test(name) || /\p{N}/u.test(name)))
+    return 'Use um nome com letras e sem números.';
+  return '';
+}
+
 export function validate(values: FormValues, original?: User): FieldErrors {
   const errors: FieldErrors = {};
   // RF20.1.1 / ck_usuario_nome: 3 to 100 characters.
   if (!values.nome_usuario.trim()) errors.nome_usuario = 'Informe seu nome completo.';
-  else if (values.nome_usuario.trim().length < 3 || values.nome_usuario.trim().length > 100)
-    errors.nome_usuario = 'Use de 3 a 100 caracteres.';
+  else {
+    const issue = nameIssue(values.nome_usuario, original?.nome_usuario);
+    if (issue) errors.nome_usuario = issue;
+  }
   if (!values.email_usuario.trim()) errors.email_usuario = 'Informe seu e-mail.';
   else if (!validEmail(values.email_usuario) || values.email_usuario.trim().length > 254)
     errors.email_usuario = 'Informe um endereço de e-mail válido.';
+  else if (
+    (!original || values.email_usuario.trim().toLowerCase() !== original.email_usuario) &&
+    !(values.tipo_cadastro === 'professor' && values.tipo_professor === 'externo') &&
+    !institutional(values.email_usuario)
+  )
+    errors.email_usuario = `Use um e-mail @${INSTITUTIONAL_DOMAIN}.`;
   if (values.cpf_usuario.trim() && !validCpf(values.cpf_usuario))
     errors.cpf_usuario = 'Informe um CPF válido.';
   if (values.telefone_usuario.trim() && !validPhone(values.telefone_usuario))

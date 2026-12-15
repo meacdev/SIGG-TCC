@@ -37,7 +37,7 @@ def test_reset_email_uses_configured_smtp(app, client, signup, monkeypatch, ssl)
     message = connection.send_message.call_args.args[0]
     assert message["To"] == user["email_usuario"]
     assert message["From"] == "sigg@example.com"
-    assert re.search(r"é: [0-9]{10}\n", message.get_content())
+    assert re.search(r"é: [0-9]{6}\n", message.get_content())
     assert "test-secret" not in message.get_content()
 
 

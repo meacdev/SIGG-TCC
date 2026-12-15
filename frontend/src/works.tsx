@@ -3,7 +3,8 @@ import { api, ApiError } from './api';
 import type { Course } from './types';
 import type { Enrollment } from './enrollments';
 import { Notice } from './components';
-import { ManuscriptUpload } from './defense-management';
+import { canAccess, hashParam } from './navigation';
+import { ClassOrientations, ClosedLinks, ClosedOrientation, type ClosedLink } from './orientations';
 import {
   AcademicField,
   catalog,
@@ -36,6 +37,7 @@ export interface Work {
   id_etapa: number | null;
   nivel_turma: number | null;
   codigo_turma: string | null;
+  versao_manuscrito: number | null;
   palavras_chave: string[];
   estudante: string;
   situacao: string;
@@ -59,6 +61,16 @@ const empty = {
   id_coorientador: '',
   palavras_chave: '',
 };
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
+function validArticleUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return /^https?:\/\//i.test(value.trim()) && !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function Works({ onSessionEnded }: SessionProps) {
   const [own, setOwn] = useState<boolean | null>(null),
     [userId, setUserId] = useState(0),
@@ -69,6 +81,13 @@ export function Works({ onSessionEnded }: SessionProps) {
     [enrollments, setEnrollments] = useState<Enrollment[]>([]),
     [teachers, setTeachers] = useState<Teacher[]>([]),
     [values, setValues] = useState(empty);
+  const [dirty, setDirty] = useState(false);
+  const [manuscript, setManuscript] = useState<File>(),
+    [fileKey, setFileKey] = useState(0);
+  const [staff, setStaff] = useState(false),
+    [closedLinks, setClosedLinks] = useState<ClosedLink[]>([]),
+    [closed, setClosed] = useState<ClosedLink | null>(null),
+    [requested, setRequested] = useState(() => hashParam('trabalho'));
   const [message, setMessage] = useState(''),
     [success, setSuccess] = useState(''),
     [errors, setErrors] = useState<Record<string, string>>({}),
@@ -81,7 +100,12 @@ export function Works({ onSessionEnded }: SessionProps) {
     sessionError(e, onSessionEnded);
     if (e instanceof ApiError) setErrors(e.fields);
   }
-  function apply(item: Work | null, version: string) {
+  function apply(item: Work | null, version: string, keepFile = false) {
+    setDirty(false);
+    if (!keepFile) {
+      setManuscript(undefined);
+      setFileKey((key) => key + 1);
+    }
     setWork(item);
     setEtag(version);
     if (item)
@@ -121,15 +145,29 @@ export function Works({ onSessionEnded }: SessionProps) {
         ]);
         if (!active) return;
         setCourses(courses);
-        setEnrollments(members.filter((m) => m.turma_ativa));
+        // RN: the student attends a single active class, linked to the work automatically.
+        const enrolled = members.find((m) => m.turma_ativa);
+        setEnrollments(enrolled ? [enrolled] : []);
         setTeachers(teachers);
         setValues({ ...empty, id_curso: String(profile.estudante.id_curso) });
         apply(current.body.data, current.etag || '');
+        if (enrolled)
+          setValues((previous) => ({ ...previous, id_matricula: String(enrolled.id_matricula) }));
       } else {
-        const r = await api.request<Work[]>(`/orientacoes?page=${page}&per_page=20`, {}, true);
+        setStaff(canAccess('turmas', profile));
+        const [r, ended] = await Promise.all([
+          api.request<Work[]>(`/orientacoes?page=${page}&per_page=20`, {}, true),
+          api.request<ClosedLink[]>('/orientacoes/encerradas', {}, true),
+        ]);
         if (active) {
           setList(r.body.data);
           setPages(r.body.meta?.pages || 1);
+          setClosedLinks(ended.body.data);
+          // O link do convite abre o trabalho ou, depois da troca, o aviso de encerramento.
+          if (requested) {
+            setRequested(null);
+            await open(Number(requested));
+          }
         }
       }
     })()
@@ -148,19 +186,43 @@ export function Works({ onSessionEnded }: SessionProps) {
     setMessage('');
     setSuccess('');
     const invalid: Record<string, string> = {};
-    for (const key of ['titulo', 'tema', 'id_matricula', 'id_orientador'] as const)
+    for (const key of ['titulo', 'tema', 'id_orientador'] as const)
       if (!values[key].trim()) invalid[key] = 'Obrigatório.';
+    if (!values.id_matricula) invalid.id_matricula = 'Você precisa estar matriculado em uma turma.';
+    if (values.id_coorientador && values.id_coorientador === values.id_orientador)
+      invalid.id_coorientador = 'Orientador e coorientador devem ser pessoas distintas.';
+    if (
+      manuscript &&
+      (manuscript.size > MAX_PDF_BYTES || !manuscript.name.toLowerCase().endsWith('.pdf'))
+    )
+      invalid.manuscrito = 'Selecione um PDF de até 50 MB.';
     if (values.modalidade === 'artigo') {
       if (!values.tipo_artigo)
         invalid.tipo_artigo = 'Informe se o artigo é Publicado ou A Submeter.';
       if (values.tipo_artigo === 'publicado') {
         if (!values.url.trim()) invalid.url = 'Obrigatório para artigo publicado.';
+        else if (!validArticleUrl(values.url))
+          invalid.url = 'Informe uma URL HTTP ou HTTPS válida.';
         if (!values.doi.trim()) invalid.doi = 'Obrigatório para artigo publicado.';
+        else if (!/^10\.[0-9]{4,9}\/\S+$/.test(values.doi.trim()))
+          invalid.doi = 'Informe um DOI válido, no formato 10.xxxx/identificador.';
       }
     }
+    const keywords = values.palavras_chave
+      .split(',')
+      .map((word) => word.trim())
+      .filter(Boolean);
+    if (keywords.length > 10 || keywords.some((word) => word.length > 100))
+      invalid.palavras_chave = 'Informe até 10 palavras-chave de até 100 caracteres cada.';
     setErrors(invalid);
     if (Object.keys(invalid).length) {
-      setMessage('Preencha os campos obrigatórios indicados.');
+      setMessage(Object.values(invalid)[0]);
+      document.getElementById(Object.keys(invalid)[0])?.focus();
+      return;
+    }
+    // Nothing changed since the last save: skip the request (and the advisors' notices).
+    if (work && !dirty && !manuscript && String(work.id_matricula) === values.id_matricula) {
+      setSuccess('Nenhuma alteração para salvar.');
       return;
     }
     setBusy(true);
@@ -176,20 +238,51 @@ export function Works({ onSessionEnded }: SessionProps) {
             id_matricula: Number(values.id_matricula),
             id_orientador: Number(values.id_orientador),
             id_coorientador: values.id_coorientador ? Number(values.id_coorientador) : null,
-            palavras_chave: values.palavras_chave
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean),
+            palavras_chave: keywords,
           }),
         },
         true,
       );
-      apply(r.body.data, r.etag || '');
+      const stage = r.body.data.id_etapa;
+      if (manuscript && stage) {
+        try {
+          const data = new FormData();
+          data.set('arquivo', manuscript);
+          await api.request(`/etapas/${stage}/manuscritos`, { method: 'POST', body: data }, true);
+          const updated = await api.request<Work>('/meu-trabalho', {}, true);
+          apply(updated.body.data, updated.etag || '');
+        } catch (e) {
+          // The work itself was saved; keep the chosen file so only the upload is retried.
+          apply(r.body.data, r.etag || '', true);
+          setDirty(true);
+          error(e);
+          setMessage(`Trabalho salvo, mas o manuscrito não foi enviado. ${failure(e)}`);
+          return;
+        }
+      } else apply(r.body.data, r.etag || '');
       setSuccess('Trabalho registrado com sucesso!');
     } catch (e) {
       error(e);
     } finally {
       setBusy(false);
+    }
+  }
+  /** RF05: quem foi substituído vê a tela de aviso, inclusive se o convite já estava aberto. */
+  async function teacherError(e: unknown, workId: number) {
+    if (!(e instanceof ApiError) || e.code !== 'ORIENTACAO_ENCERRADA') {
+      error(e);
+      return;
+    }
+    try {
+      const ended = await api.request<ClosedLink[]>('/orientacoes/encerradas', {}, true);
+      const link = ended.body.data.find((item) => item.id_trabalho_tcc === workId);
+      setClosedLinks(ended.body.data);
+      if (link) {
+        setWork(null);
+        setClosed(link);
+      } else error(e);
+    } catch (failed) {
+      error(failed);
     }
   }
   async function open(id: number) {
@@ -200,7 +293,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       const r = await api.request<Work>(`/orientacoes/${id}`, {}, true);
       apply(r.body.data, r.etag || '');
     } catch (e) {
-      error(e);
+      await teacherError(e, id);
     } finally {
       setBusy(false);
     }
@@ -221,17 +314,23 @@ export function Works({ onSessionEnded }: SessionProps) {
       apply(r.body.data, r.etag || '');
       setSuccess('Resposta de orientação registrada.');
     } catch (e) {
-      error(e);
+      await teacherError(e, work?.id_trabalho_tcc ?? 0);
     } finally {
       setBusy(false);
     }
   }
+  function reload() {
+    if (dirty && !window.confirm('Descartar as alterações do trabalho e recarregar?')) return;
+    setMessage('');
+    setAttempt((previous) => previous + 1);
+  }
   const membership = enrollments.find((m) => String(m.id_matricula) === values.id_matricula);
-  function input(key: keyof typeof empty, label: string, maxLength = 500) {
+  function input(key: keyof typeof empty, label: string, maxLength = 500, type = 'text') {
     return (
       <AcademicField key={key} name={key} label={label} error={errors[key]}>
         <input
           {...fieldProps(key, errors)}
+          type={type}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
           maxLength={maxLength}
@@ -241,6 +340,16 @@ export function Works({ onSessionEnded }: SessionProps) {
     );
   }
   function teacherSelect(key: 'id_orientador' | 'id_coorientador', label: string, role: string) {
+    const assigned = work?.orientacoes.find((orientation) => orientation.papel === role);
+    // The same teacher cannot be both advisor and co-advisor.
+    const other = key === 'id_orientador' ? 'id_coorientador' : 'id_orientador';
+    if (assigned) {
+      return (
+        <AcademicField name={key} label={label} error={errors[key]}>
+          <input {...fieldProps(key, errors)} value={assigned.nome} readOnly />
+        </AcademicField>
+      );
+    }
     return (
       <AcademicField name={key} label={label} error={errors[key]}>
         <select
@@ -248,14 +357,18 @@ export function Works({ onSessionEnded }: SessionProps) {
           aria-invalid={!!errors[key]}
           value={values[key]}
           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-          disabled={busy || !!work?.orientacoes.some((o) => o.papel === role)}
+          disabled={busy}
         >
-          <option value="">{role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}</option>
-          {teachers.map((t) => (
-            <option key={t.id_professor} value={t.id_professor}>
-              {t.nome}
-            </option>
-          ))}
+          <option value="" disabled={role === 'orientador'}>
+            {role === 'orientador' ? 'Selecione docente ativo' : 'Nenhum'}
+          </option>
+          {teachers
+            .filter((t) => String(t.id_professor) !== values[other])
+            .map((t) => (
+              <option key={t.id_professor} value={t.id_professor}>
+                {t.nome}
+              </option>
+            ))}
         </select>
       </AcademicField>
     );
@@ -263,7 +376,6 @@ export function Works({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">PESQUISA E ORIENTAÇÃO</span>
         <h1>{own ? 'Meu trabalho' : 'Trabalhos'}</h1>
         <p>
           {own
@@ -273,13 +385,7 @@ export function Works({ onSessionEnded }: SessionProps) {
       </div>
       {message && (
         <Notice message={message}>
-          <button
-            className="text-button"
-            onClick={() => {
-              setMessage('');
-              setAttempt(attempt + 1);
-            }}
-          >
+          <button className="text-button" onClick={reload}>
             Recarregar dados
           </button>
         </Notice>
@@ -287,7 +393,13 @@ export function Works({ onSessionEnded }: SessionProps) {
       {success && <Notice success message={success} />}
       {own === null && <p aria-live="polite">Carregando trabalhos…</p>}
       {own && (
-        <form className="academic-box" aria-label="Dados do trabalho" onSubmit={save} noValidate>
+        <form
+          className="academic-box"
+          aria-label="Dados do trabalho"
+          onSubmit={save}
+          onChange={() => setDirty(true)}
+          noValidate
+        >
           <h2>Dados do TCC</h2>
           <div className="academic-grid">
             {input('titulo', 'Título do trabalho')}
@@ -302,21 +414,15 @@ export function Works({ onSessionEnded }: SessionProps) {
               </select>
             </AcademicField>
             <AcademicField name="id_matricula" label="Turma vinculada" error={errors.id_matricula}>
-              <select
-                id="id_matricula"
-                aria-invalid={!!errors.id_matricula}
-                value={values.id_matricula}
-                onChange={(e) => setValues({ ...values, id_matricula: e.target.value })}
-                disabled={busy}
-                required
-              >
-                <option value="">Selecione sua matrícula ativa</option>
-                {enrollments.map((m) => (
-                  <option key={m.id_matricula} value={m.id_matricula}>
-                    {m.codigo_turma} · {m.periodo_letivo}
-                  </option>
-                ))}
-              </select>
+              <input
+                {...fieldProps('id_matricula', errors)}
+                value={
+                  membership
+                    ? `${membership.codigo_turma} · ${membership.periodo_letivo}`
+                    : 'Nenhuma matrícula ativa'
+                }
+                readOnly
+              />
             </AcademicField>
             <AcademicField name="nivel-trabalho" label="Nível da disciplina">
               <input
@@ -334,9 +440,6 @@ export function Works({ onSessionEnded }: SessionProps) {
                   setValues({
                     ...values,
                     modalidade: e.target.value,
-                    tipo_artigo: '',
-                    url: '',
-                    doi: '',
                   })
                 }
                 disabled={busy}
@@ -348,14 +451,15 @@ export function Works({ onSessionEnded }: SessionProps) {
             {values.modalidade === 'artigo' && (
               <AcademicField name="tipo_artigo" label="Tipo de artigo" error={errors.tipo_artigo}>
                 <select
-                  id="tipo_artigo"
-                  aria-invalid={!!errors.tipo_artigo}
+                  {...fieldProps('tipo_artigo', errors)}
                   value={values.tipo_artigo}
                   onChange={(e) => setValues({ ...values, tipo_artigo: e.target.value })}
                   disabled={busy}
                   required
                 >
-                  <option value="">Selecione</option>
+                  <option value="" disabled>
+                    Selecione
+                  </option>
                   <option value="publicado">Publicado</option>
                   <option value="a_submeter">A Submeter</option>
                 </select>
@@ -363,14 +467,38 @@ export function Works({ onSessionEnded }: SessionProps) {
             )}
             {values.modalidade === 'artigo' && values.tipo_artigo === 'publicado' && (
               <>
-                {input('url', 'Link/URL do artigo', 2048)}
+                {input('url', 'Link/URL do artigo', 2048, 'url')}
                 {input('doi', 'DOI do artigo', 255)}
               </>
             )}
             {teacherSelect('id_orientador', 'Orientador', 'orientador')}
             {teacherSelect('id_coorientador', 'Coorientador (opcional)', 'coorientador')}
-            {input('palavras_chave', 'Palavras-chave (opcional, separadas por vírgula)', 1100)}
+            {input(
+              'palavras_chave',
+              'Palavras-chave (opcional, até 10 termos separados por vírgula)',
+              1100,
+            )}
+            <AcademicField
+              name="manuscrito"
+              label="Manuscrito para a banca (PDF de até 50 MB)"
+              error={errors.manuscrito}
+            >
+              <input
+                {...fieldProps('manuscrito', errors)}
+                key={fileKey}
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={busy}
+                onChange={(e) => setManuscript(e.target.files?.[0])}
+              />
+            </AcademicField>
           </div>
+          {work?.versao_manuscrito && (
+            <p className="academic-hint">
+              Manuscrito enviado: versão {work.versao_manuscrito}. Selecione um novo PDF apenas para
+              substituí-lo.
+            </p>
+          )}
           {!enrollments.length && (
             <p className="academic-hint">
               Não há matrícula em turma ativa. Regularize seu vínculo em{' '}
@@ -380,25 +508,30 @@ export function Works({ onSessionEnded }: SessionProps) {
           )}
           <p className="academic-hint">
             O curso vem do seu cadastro e o nível vem da turma. O docente receberá uma notificação e
-            deverá responder ao vínculo. Trocas de orientação exigem o fluxo autorizado do RF05.
+            deverá responder ao vínculo.
           </p>
           <div className="academic-actions">
             <button className="primary" disabled={busy}>
               {busy ? 'Salvando…' : 'Salvar trabalho'}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setAttempt(attempt + 1)}
-              disabled={busy}
-            >
-              Recarregar trabalho e vínculos
-            </button>
+            {work && (
+              <button type="button" className="secondary" onClick={reload} disabled={busy}>
+                Recarregar trabalho e vínculos
+              </button>
+            )}
           </div>
         </form>
       )}
-      {own && work?.id_etapa && <ManuscriptUpload key={work.id_etapa} stage={work.id_etapa} />}
-      {own === false && !work && (
+      {closed && (
+        <ClosedOrientation
+          link={closed}
+          onBack={() => {
+            setClosed(null);
+            setAttempt(attempt + 1);
+          }}
+        />
+      )}
+      {own === false && !work && !closed && (
         <>
           <div className="academic-list">
             {list.map((w) => (
@@ -413,6 +546,8 @@ export function Works({ onSessionEnded }: SessionProps) {
           </div>
           {!list.length && !busy && <p className="academic-empty">Nenhum trabalho vinculado.</p>}
           <Pager page={page} pages={pages} onChange={setPage} />
+          <ClosedLinks links={closedLinks} onOpen={setClosed} />
+          {staff && <ClassOrientations onSessionEnded={onSessionEnded} />}
         </>
       )}
       {work && (

@@ -87,10 +87,28 @@ class Solicitacao(db.Model):
     data_registro_solicitacao_correcao = db.Column(
         UTCDateTime, nullable=False, default=utcnow, server_default=db.func.now()
     )
+    banca = db.relationship("Banca")
 
 
 class EntregaCorrecao(db.Model):
     __tablename__ = "entrega_correcao"
+    __table_args__ = (
+        # UC11 RN03 (migration 014): one version awaiting the advisor's decision at a time.
+        db.Index(
+            "uq_correcao_pendente",
+            "id_solicitacao_correcao",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_correcao = 'pendente'"),
+            postgresql_where=db.text("situacao_entrega_correcao = 'pendente'"),
+        ),
+        db.Index(
+            "uq_correcao_aprovada",
+            "id_solicitacao_correcao",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_correcao = 'aprovado'"),
+            postgresql_where=db.text("situacao_entrega_correcao = 'aprovado'"),
+        ),
+    )
     id_entrega_correcao = db.Column(ID, primary_key=True)
     id_solicitacao_correcao = db.Column(
         ID, db.ForeignKey("solicitacao_correcao.id_solicitacao_correcao"), nullable=False
@@ -107,3 +125,44 @@ class EntregaCorrecao(db.Model):
     data_validacao_entrega_correcao = db.Column(UTCDateTime)
     parecer_entrega_correcao = db.Column(db.Text)
     arquivo = db.relationship(ArquivoPDF)
+    solicitacao = db.relationship(Solicitacao)
+    validador = db.relationship("Professor")
+
+
+class EntregaFinal(db.Model):
+    """RF15: versão definitiva enviada pelo estudante, conferida pelo professor da disciplina."""
+
+    __tablename__ = "entrega_final"
+    __table_args__ = (
+        # Migration 015: one version awaiting the discipline teacher at a time.
+        db.Index(
+            "uq_entrega_final_pendente",
+            "id_etapa_trabalho",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_final = 'pendente'"),
+            postgresql_where=db.text("situacao_entrega_final = 'pendente'"),
+        ),
+        db.Index(
+            "uq_entrega_final_aceita",
+            "id_etapa_trabalho",
+            unique=True,
+            sqlite_where=db.text("situacao_entrega_final = 'aceita'"),
+            postgresql_where=db.text("situacao_entrega_final = 'aceita'"),
+        ),
+    )
+    id_entrega_final = db.Column(ID, primary_key=True)
+    id_etapa_trabalho = db.Column(
+        ID, db.ForeignKey("etapa_trabalho.id_etapa_trabalho"), nullable=False
+    )
+    id_arquivo_pdf = db.Column(
+        ID, db.ForeignKey("arquivo_pdf.id_arquivo_pdf"), nullable=False, unique=True
+    )
+    situacao_entrega_final = db.Column(
+        db.String(15), nullable=False, default="pendente", server_default="pendente"
+    )
+    id_professor_validacao = db.Column(ID, db.ForeignKey("professor.id_professor"))
+    data_validacao_entrega_final = db.Column(UTCDateTime)
+    parecer_entrega_final = db.Column(db.Text)
+    arquivo = db.relationship(ArquivoPDF)
+    etapa = db.relationship("Etapa")
+    validador = db.relationship("Professor")

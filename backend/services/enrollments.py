@@ -34,6 +34,26 @@ def enroll(turma, identifier, origin="professor"):
     )
     if item and item.situacao_matricula_turma == "ativa":
         raise APIError(409, "MATRICULA_DUPLICADA", "O estudante já está matriculado nesta turma.")
+    # A student attends one active class at a time; the student row lock above
+    # serializes concurrent enrollments into different classes.
+    current = db.session.scalar(
+        select(Turma.codigo_turma)
+        .join(Matricula, Matricula.id_turma == Turma.id_turma)
+        .where(
+            Matricula.id_estudante == identifier,
+            Matricula.situacao_matricula_turma == "ativa",
+            Turma.ativa_turma.is_(True),
+            Turma.id_turma != turma.id_turma,
+        )
+        .limit(1)
+    )
+    if current:
+        raise APIError(
+            409,
+            "MATRICULA_EXISTENTE",
+            f"O estudante já está matriculado na turma {current}. "
+            "Remova essa matrícula antes de incluí-lo em outra turma.",
+        )
     if not item:
         item = Matricula(
             id_turma=turma.id_turma, id_estudante=identifier, id_usuario_inclusao=g.user.id_usuario
@@ -49,8 +69,19 @@ def enroll(turma, identifier, origin="professor"):
     item.motivo_remocao_matricula_turma = None
     db.session.flush()
     audit(g.user.id_usuario, "inclusao_matricula", "matricula_turma", item.id_matricula_turma)
+    notification = academic_mail.enqueue(
+        estudante.usuario,
+        "confirmacao_matricula",
+        "Confirmação de matrícula - SIGG-TCC",
+        f"Sua matrícula na turma {turma.codigo_turma} foi confirmada.",
+        f"confirmacao_matricula:{item.id_matricula_turma}:{item.versao_matricula}",
+        id_matricula_turma=item.id_matricula_turma,
+    )
+    db.session.flush()
+    notification_id = notification.id_notificacao
     db.session.commit()
-    return item
+    academic_mail.deliver([notification_id])
+    return item, notification.situacao_notificacao
 
 
 def self_enroll(code):
@@ -101,7 +132,7 @@ def serialize(item):
     }
 
 
-def remove(item, confirmation, reason):
+def remove(item, confirmation):
     expected = f"{item.estudante.usuario.nome_usuario}/{item.turma.codigo_turma}"
     if confirmation != expected:
         raise APIError(
@@ -113,14 +144,13 @@ def remove(item, confirmation, reason):
         raise APIError(409, "MATRICULA_REMOVIDA", "O estudante já foi removido desta turma.")
     item.situacao_matricula_turma = "removida"
     item.data_remocao_matricula_turma = utcnow()
-    item.motivo_remocao_matricula_turma = reason
+    item.motivo_remocao_matricula_turma = None
     item.versao_matricula += 1
     notification = academic_mail.enqueue(
         item.estudante.usuario,
         "remocao_matricula",
         "Desligamento de turma - SIGG-TCC",
-        f"Sua matrícula na turma {item.turma.codigo_turma} foi removida pelo responsável. "
-        f"Motivo: {reason}",
+        f"Sua matrícula na turma {item.turma.codigo_turma} foi removida pelo responsável.",
         f"remocao:{item.id_matricula_turma}:{item.versao_matricula}",
         id_matricula_turma=item.id_matricula_turma,
     )
@@ -131,7 +161,6 @@ def remove(item, confirmation, reason):
         "remocao_matricula",
         "matricula_turma",
         item.id_matricula_turma,
-        reason=reason,
     )
     db.session.commit()
     academic_mail.deliver([identifier])

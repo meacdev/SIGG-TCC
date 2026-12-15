@@ -48,8 +48,15 @@ def email(value, code="EMAIL_INVALIDO"):
         raise APIError(422, code, "Informe um endereço de e-mail válido.") from None
 
 
+INSTITUTIONAL_DOMAIN = "uea.edu.br"
+
+
+def institutional_email(address):
+    return address.endswith(f"@{INSTITUTIONAL_DOMAIN}")
+
+
 PASSWORD_RULE = (
-    "A senha deve ter de 8 a 128 caracteres, com ao menos 1 letra maiúscula, "
+    "A senha deve ter no mínimo 8 caracteres, com ao menos 1 letra maiúscula, "
     "1 número e 1 caractere especial."
 )
 
@@ -123,7 +130,12 @@ def _parsed_url(value, field):
     except ValueError:
         valid = False
     if not valid:
-        raise APIError(422, "URL_INVALIDA", "Informe uma URL HTTP ou HTTPS válida.")
+        raise APIError(
+            422,
+            "URL_INVALIDA",
+            "Informe uma URL HTTP ou HTTPS válida.",
+            {field: "Informe uma URL HTTP ou HTTPS válida."},
+        )
     return value, parsed
 
 
@@ -148,9 +160,19 @@ def lattes(value):
     return value
 
 
-def name(value, field="nome_usuario"):
-    """RF20.1.1 and ck_usuario_nome: 3 to 100 characters."""
-    return text(value, field, 100, 3)
+def name(value, field="nome_usuario", previous=None):
+    """Apply the current rule without forcing a rename when editing a legacy account."""
+    name = text(value, field, 100, 3)
+    if name != previous and (
+        not any(c.isalpha() for c in name) or any(c.isnumeric() for c in name)
+    ):
+        raise APIError(
+            422,
+            "NOME_INVALIDO",
+            "Informe um nome sem números.",
+            {field: "Use um nome com letras e sem números."},
+        )
+    return name
 
 
 def period(value):

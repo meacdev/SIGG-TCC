@@ -1,12 +1,12 @@
 import re
 
 from flask import current_app, g
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend import validation as v
 from backend.audit import audit
 from backend.db import db, utcnow
-from backend.defense_models import Etapa, Matricula, Orientacao, TrabalhoTcc
+from backend.defense_models import Etapa, Manuscrito, Matricula, Orientacao, TrabalhoTcc
 from backend.errors import APIError
 from backend.models import Curso, Estudante, Professor, Turma
 from backend.serialization import check_version, iso
@@ -93,6 +93,13 @@ def serialize(work):
         "id_etapa": stage.id_etapa_trabalho if stage else None,
         "nivel_turma": enrollment.turma.nivel_turma if enrollment else None,
         "codigo_turma": enrollment.turma.codigo_turma if enrollment else None,
+        "versao_manuscrito": db.session.scalar(
+            select(func.max(Manuscrito.versao_manuscrito_trabalho)).where(
+                Manuscrito.id_etapa_trabalho == stage.id_etapa_trabalho
+            )
+        )
+        if stage
+        else None,
         "palavras_chave": work.palavras_chave_trabalho_tcc,
         "situacao": work.situacao_trabalho_tcc,
         "estudante": work.estudante.usuario.nome_usuario,
@@ -270,17 +277,7 @@ def save(data):
         )
         db.session.add(record)
         db.session.flush()
-        teacher = db.session.get(Professor, teacher_id)
-        notification = academic_mail.enqueue(
-            teacher.usuario,
-            "convite_orientacao",
-            "Vínculo de orientação - SIGG-TCC",
-            f"{g.user.nome_usuario} indicou você como {role} de {work.titulo_trabalho_tcc}. "
-            "Entre no SIGG-TCC e acesse Trabalhos para consultar e responder ao vínculo: "
-            f"{current_app.config['FRONTEND_URL'].rstrip('/')}/#/trabalhos",
-            f"orientacao:{record.id_orientacao}",
-            id_orientacao=record.id_orientacao,
-        )
+        notification = invite(work, record, g.user.nome_usuario)
         db.session.flush()
         notifications.append(notification.id_notificacao)
     audit(
@@ -294,17 +291,63 @@ def save(data):
     return work, created
 
 
+def invite(work, record, requester):
+    """Convite por e-mail; o link abre o trabalho ou o aviso de que o vínculo foi encerrado."""
+    teacher = db.session.get(Professor, record.id_professor)
+    return academic_mail.enqueue(
+        teacher.usuario,
+        "convite_orientacao",
+        "Vínculo de orientação - SIGG-TCC",
+        f"{requester} indicou você como {record.papel_orientacao} de {work.titulo_trabalho_tcc}. "
+        "Entre no SIGG-TCC e acesse Trabalhos para consultar e responder ao vínculo: "
+        f"{current_app.config['FRONTEND_URL'].rstrip('/')}/#/trabalhos"
+        f"?trabalho={work.id_trabalho_tcc}",
+        f"orientacao:{record.id_orientacao}",
+        id_orientacao=record.id_orientacao,
+    )
+
+
+def replaced(record):
+    """Há outro docente vigente no mesmo papel (troca) ou o trabalho só ficou sem o vínculo."""
+    return bool(
+        db.session.scalar(
+            select(Orientacao.id_orientacao)
+            .where(
+                Orientacao.id_trabalho_tcc == record.id_trabalho_tcc,
+                Orientacao.papel_orientacao == record.papel_orientacao,
+                Orientacao.data_encerramento_orientacao.is_(None),
+                Orientacao.id_professor != record.id_professor,
+            )
+            .limit(1)
+        )
+    )
+
+
+def closed_error(record):
+    """RF05: o convite de quem foi substituído ou desvinculado não pode mais ser respondido."""
+    reason = (
+        f"O estudante mudou de {record.papel_orientacao}."
+        if replaced(record)
+        else "O professor da disciplina encerrou este vínculo de orientação."
+    )
+    return APIError(
+        409, "ORIENTACAO_ENCERRADA", f"{reason} O convite não pode mais ser respondido."
+    )
+
+
 def respond(work, record, decision):
-    check_version(work)
     if (
         not g.user.professor
         or not g.user.professor.ativo_professor
         or record.id_professor != g.user.id_usuario
-        or record.data_encerramento_orientacao
     ):
         raise APIError(
             403, "ACESSO_NEGADO", "Somente o professor indicado pode responder ao vínculo."
         )
+    # Antes da versão: quem foi substituído precisa do motivo, não de "recarregue os dados".
+    if record.data_encerramento_orientacao:
+        raise closed_error(record)
+    check_version(work)
     if record.situacao_aceite_orientacao != "pendente":
         raise APIError(409, "RESPOSTA_REGISTRADA", "Este vínculo já possui uma resposta.")
     decision = v.choice(decision, "decisao", ("aceito", "recusado"))

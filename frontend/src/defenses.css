@@ -252,14 +252,11 @@
   background: #f1f5ee;
   border-radius: 6px;
 }
-.defense-management button:not(.primary) {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid #83917f;
-  border-radius: 6px;
-  background: white;
-  color: inherit;
-  font: inherit;
+.defense-management .defense-mode-content {
+  font-family: var(--heading-font);
+}
+.defense-mode-content :is(button, input, select, textarea) {
+  font-family: var(--body-font);
 }
 .defense-management button[aria-pressed='true'] {
   border-color: #315d42;
@@ -322,33 +319,6 @@
 }
 .criterion-card .field input {
   max-width: 160px;
-}
-.official-rubric p {
-  line-height: 1.6;
-}
-.concept-bands {
-  padding-left: 18px;
-}
-.rubric-table-wrap {
-  overflow-x: auto;
-}
-.rubric-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-.rubric-table th,
-.rubric-table td {
-  border: 1px solid var(--line);
-  padding: 8px;
-  text-align: left;
-  vertical-align: top;
-  white-space: pre-line;
-}
-.rubric-table th small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
 }
 @media (max-width: 720px) {
   .concept-options {

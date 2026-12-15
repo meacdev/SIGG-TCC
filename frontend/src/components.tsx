@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { PASSWORD_RULES } from './validation';
 
 export type IconName =
   | 'cap'
@@ -16,7 +17,8 @@ export type IconName =
   | 'cal'
   | 'menu'
   | 'key'
-  | 'plus';
+  | 'plus'
+  | 'grid';
 
 export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -47,6 +49,14 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       </>
     ),
     menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="9" rx="1.5" />
+        <rect x="14" y="3" width="7" height="5" rx="1.5" />
+        <rect x="14" y="12" width="7" height="9" rx="1.5" />
+        <rect x="3" y="16" width="7" height="5" rx="1.5" />
+      </>
+    ),
     key: (
       <>
         <circle cx="8" cy="15" r="4" />
@@ -124,7 +134,7 @@ export function Field({
   name: string;
   label: string;
   optional?: boolean;
-  hint?: string;
+  hint?: ReactNode;
   errors: Record<string, string | undefined>;
   children: ReactNode;
 }) {
@@ -134,7 +144,11 @@ export function Field({
         {label} {optional && <span className="optional">(opcional)</span>}
       </label>
       {children}
-      {hint && <small id={`${name}-hint`}>{hint}</small>}
+      {typeof hint === 'string' ? (
+        <small id={`${name}-hint`}>{hint}</small>
+      ) : (
+        hint && <div id={`${name}-hint`}>{hint}</div>
+      )}
       {errors[name] && (
         <small className="field-error" id={`${name}-error`}>
           {errors[name]}
@@ -153,6 +167,23 @@ export function inputA11y(name: string, errors: Record<string, string | undefine
       [hint ? `${name}-hint` : '', errors[name] ? `${name}-error` : ''].filter(Boolean).join(' ') ||
       undefined,
   };
+}
+
+/** RF21.1.1: one requirement per line; only the unmet ones turn red once typing starts. */
+export function PasswordRules({ value }: { value: string }) {
+  return (
+    <ul className="password-rules">
+      {PASSWORD_RULES.map((rule) => {
+        const unmet = !!value && !rule.met(value);
+        return (
+          <li key={rule.label} className={unmet ? 'unmet' : undefined}>
+            {rule.label}
+            {unmet && <span className="sr-only"> (não atendido)</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function Password({

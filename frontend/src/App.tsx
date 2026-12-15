@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
-import { Field, Icon, Notice, Password, inputA11y, type IconName } from './components';
+import {
+  Field,
+  Icon,
+  Notice,
+  Password,
+  PasswordRules,
+  inputA11y,
+  type IconName,
+} from './components';
 import type { Course, FieldErrors, FormValues, User } from './types';
-import { PASSWORD_RULE, emptyForm, fromUser, payload, validEmail, validate } from './validation';
+import { contactInput, emptyForm, fromUser, payload, validEmail, validate } from './validation';
 import { RecoveryForm } from './RecoveryForm';
 import { Classes } from './classes';
 import { Enrollments } from './enrollments';
@@ -12,13 +20,20 @@ import { Monitoring } from './monitoring';
 import { DefenseManagement, ManuscriptAccess } from './defense-management';
 import { Defenses } from './defenses';
 import { StudentDocuments, VerifyDocument } from './documents';
-import { canAccess, type AcademicPage } from './navigation';
+import { CorrectionReview } from './corrections';
+import { Dashboard } from './dashboard';
+import { FinalDeliveries } from './final-deposit';
+import { Reports } from './reports';
+import { canAccess, landingPage, type AcademicPage } from './navigation';
+import { Users } from './users';
+import { AcceptInvite, ConfirmEmail } from './invites';
 import './academic.css';
 
 type Page =
   | 'cadastro'
   | 'entrar'
   | 'recuperar-senha'
+  | 'painel'
   | 'perfil'
   | 'turmas'
   | 'matriculas'
@@ -28,13 +43,20 @@ type Page =
   | 'organizar-defesas'
   | 'manuscrito-banca'
   | 'bancas'
+  | 'correcoes'
+  | 'entregas-finais'
+  | 'relatorios'
   | 'documentos'
-  | 'verificar-documento';
+  | 'verificar-documento'
+  | 'usuarios'
+  | 'aceitar-convite'
+  | 'confirmar-email';
 const currentPage = (): Page => {
   const page = window.location.hash.replace('#/', '').split('?')[0];
   return [
     'entrar',
     'recuperar-senha',
+    'painel',
     'perfil',
     'turmas',
     'matriculas',
@@ -44,8 +66,14 @@ const currentPage = (): Page => {
     'organizar-defesas',
     'manuscrito-banca',
     'bancas',
+    'correcoes',
+    'entregas-finais',
+    'relatorios',
     'documentos',
     'verificar-documento',
+    'usuarios',
+    'aceitar-convite',
+    'confirmar-email',
   ].includes(page)
     ? (page as Page)
     : 'cadastro';
@@ -58,6 +86,7 @@ const TITLES: Record<Page, string> = {
   cadastro: 'Crie sua conta',
   entrar: 'Entrar',
   'recuperar-senha': 'Recuperar senha',
+  painel: 'Dashboard',
   perfil: 'Meu cadastro',
   turmas: 'Turmas',
   matriculas: 'Matrículas',
@@ -67,19 +96,30 @@ const TITLES: Record<Page, string> = {
   'organizar-defesas': 'Organizar defesas',
   'manuscrito-banca': 'Manuscrito da defesa',
   bancas: 'Minhas bancas',
-  documentos: 'Minhas atas',
+  correcoes: 'Validar correções',
+  'entregas-finais': 'Entregas finais',
+  relatorios: 'Relatórios',
+  documentos: 'Atas e correções',
   'verificar-documento': 'Verificar documento',
+  usuarios: 'Usuários',
+  'aceitar-convite': 'Ativar conta',
+  'confirmar-email': 'Confirmar e-mail',
 };
 
 const roleLabel = (user: User) =>
   user.perfis.includes('coordenador')
     ? 'Coordenador(a) de curso'
-    : user.professor
-      ? 'Professor / avaliador'
-      : 'Estudante';
+    : user.perfis.includes('administrador')
+      ? 'Administração · secretaria'
+      : user.professor
+        ? 'Professor(a)'
+        : user.estudante
+          ? 'Estudante'
+          : 'Usuário';
 
 type NavLink<P extends Page = Page> = { page: P; label: string; icon: IconName };
 const ACADEMIC_LINKS: NavLink<AcademicPage>[] = [
+  { page: 'painel', label: 'Dashboard', icon: 'grid' },
   { page: 'perfil', label: 'Meu cadastro', icon: 'user' },
   { page: 'turmas', label: 'Turmas', icon: 'users' },
   { page: 'matriculas', label: 'Matrículas', icon: 'cap' },
@@ -88,7 +128,11 @@ const ACADEMIC_LINKS: NavLink<AcademicPage>[] = [
   { page: 'monitoramento', label: 'Monitorar Prazos', icon: 'clock' },
   { page: 'organizar-defesas', label: 'Organizar defesas', icon: 'cal' },
   { page: 'bancas', label: 'Minhas bancas', icon: 'users' },
-  { page: 'documentos', label: 'Minhas atas', icon: 'file' },
+  { page: 'correcoes', label: 'Validar correções', icon: 'check' },
+  { page: 'entregas-finais', label: 'Entregas finais', icon: 'shield' },
+  { page: 'relatorios', label: 'Relatórios', icon: 'file' },
+  { page: 'documentos', label: 'Atas e correções', icon: 'file' },
+  { page: 'usuarios', label: 'Usuários', icon: 'shield' },
 ];
 const ACCESS_LINKS: NavLink[] = [
   { page: 'entrar', label: 'Entrar', icon: 'key' },
@@ -101,7 +145,8 @@ function errorDetails(error: unknown): { message: string; fields: FieldErrors } 
   if (!(error instanceof ApiError))
     return { message: 'Não foi possível concluir a operação. Tente novamente.', fields: {} };
   const fields: FieldErrors = { ...error.fields };
-  if (['UC_01_M03', 'UC_01_M04'].includes(error.code)) fields.email_usuario = error.message;
+  if (['UC_01_M03', 'UC_01_M04', 'UC_01_M05'].includes(error.code))
+    fields.email_usuario = error.message;
   if (error.code === 'SENHA_INVALIDA') fields.senha = error.message;
   if (['CPF_INVALIDO', 'CPF_DUPLICADO'].includes(error.code)) fields.cpf_usuario = error.message;
   if (error.code === 'TELEFONE_INVALIDO') fields.telefone_usuario = error.message;
@@ -135,7 +180,9 @@ export function App() {
     document.title = `${TITLES[page]} · SIGG-TCC`;
     window.scrollTo(0, 0);
     if (protectedPage && !api.hasSession()) {
-      returnAfterLogin.current = window.location.hash;
+      // Em modo estrito o efeito roda duas vezes; a segunda já vê #/entrar e não deve apagar o destino.
+      if (!window.location.hash.startsWith('#/entrar'))
+        returnAfterLogin.current = window.location.hash;
       navigate('entrar');
     }
   }, [page]);
@@ -210,7 +257,7 @@ export function App() {
         Ir para o conteúdo
       </a>
       <aside className={`side ${menuOpen ? 'open' : ''}`} aria-label="Navegação principal">
-        <a className="brand" href={signedIn ? '#/perfil' : '#/entrar'}>
+        <a className="brand" href={signedIn ? `#/${landingPage(me)}` : '#/entrar'}>
           <span className="brand-symbol">
             <Icon name="cap" size={24} />
           </span>
@@ -305,7 +352,7 @@ export function App() {
               initialEmail={email}
               notice={notice}
               onLogin={() => {
-                const next = returnAfterLogin.current || '#/perfil';
+                const next = returnAfterLogin.current || `#/${landingPage(api.sessionUser())}`;
                 returnAfterLogin.current = '';
                 setMe(api.sessionUser());
                 window.history.replaceState(null, '', next);
@@ -322,6 +369,13 @@ export function App() {
                 setEmail(address);
                 sessionEnded('Senha redefinida com sucesso!');
               }}
+            />
+          )}
+          {view === 'painel' && api.hasSession() && (
+            <Dashboard
+              onSessionEnded={sessionEnded}
+              userName={me?.nome_usuario}
+              initialNotice={notice}
             />
           )}
           {view === 'perfil' && api.hasSession() && (
@@ -342,10 +396,36 @@ export function App() {
             <ManuscriptAccess onSessionEnded={sessionEnded} />
           )}
           {view === 'bancas' && api.hasSession() && <Defenses onSessionEnded={sessionEnded} />}
+          {view === 'correcoes' && api.hasSession() && (
+            <CorrectionReview onSessionEnded={sessionEnded} />
+          )}
+          {view === 'entregas-finais' && api.hasSession() && (
+            <FinalDeliveries onSessionEnded={sessionEnded} />
+          )}
+          {view === 'relatorios' && api.hasSession() && <Reports onSessionEnded={sessionEnded} />}
           {view === 'documentos' && api.hasSession() && (
             <StudentDocuments onSessionEnded={sessionEnded} />
           )}
           {page === 'verificar-documento' && <VerifyDocument />}
+          {view === 'usuarios' && api.hasSession() && (
+            <Users onSessionEnded={sessionEnded} user={me} />
+          )}
+          {page === 'aceitar-convite' && (
+            <AcceptInvite
+              onAccepted={(address) => {
+                setEmail(address);
+                sessionEnded('Conta ativada com sucesso! Entre com seu e-mail e senha.');
+              }}
+            />
+          )}
+          {page === 'confirmar-email' && (
+            <ConfirmEmail
+              onConfirmed={(message) => {
+                setEmail('');
+                sessionEnded(message);
+              }}
+            />
+          )}
           {view === 'monitoramento' && api.hasSession() && (
             <Monitoring onSessionEnded={sessionEnded} />
           )}
@@ -386,6 +466,8 @@ function AccountForm({
   const [courseStatus, setCourseStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [courseAttempt, setCourseAttempt] = useState(0);
   const student = values.tipo_cadastro === 'estudante';
+  // Contas administrativas (UC14) não têm matrícula nem vínculo docente para exibir.
+  const academic = !original || !!original.estudante || !!original.professor;
 
   useEffect(() => {
     if (!student) return;
@@ -410,7 +492,7 @@ function AccountForm({
   }, [student, original, courseAttempt]);
 
   function update(name: keyof FormValues, value: string) {
-    setValues((previous) => ({ ...previous, [name]: value }));
+    setValues((previous) => ({ ...previous, [name]: contactInput(name, value) }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   }
   const field = (name: keyof FormValues, hint = false) => ({
@@ -439,7 +521,7 @@ function AccountForm({
       setMessage(
         Object.values(issues).includes('Informe um endereço de e-mail válido.')
           ? 'Informe um endereço de e-mail válido.'
-          : 'Preencha todos os campos obrigatórios.',
+          : 'Confira os campos destacados.',
       );
       document.getElementById(Object.keys(issues)[0])?.focus();
       return;
@@ -502,7 +584,7 @@ function AccountForm({
           </div>
           <div>
             <dt>Tipo de cadastro</dt>
-            <dd>{receipt.professor ? 'Professor / avaliador' : 'Estudante'}</dd>
+            <dd>{receipt.professor ? 'Professor(a)' : 'Estudante'}</dd>
           </div>
         </dl>
         {receipt.professor && (
@@ -596,7 +678,7 @@ function AccountForm({
                 {...field('nome_usuario')}
                 autoComplete="name"
                 placeholder="Digite seu nome completo"
-                maxLength={200}
+                maxLength={100}
                 required
               />
             </Field>
@@ -607,7 +689,11 @@ function AccountForm({
                 {...field('email_usuario')}
                 type="email"
                 autoComplete="email"
-                placeholder="seu.nome@exemplo.com"
+                placeholder={
+                  values.tipo_professor === 'externo'
+                    ? 'seu.nome@exemplo.com'
+                    : 'seu.nome@uea.edu.br'
+                }
                 maxLength={254}
                 required
               />
@@ -628,12 +714,17 @@ function AccountForm({
               type="tel"
               autoComplete="tel"
               placeholder="(92) 99999-9999"
-              maxLength={30}
+              maxLength={19}
             />
           </Field>
           {!original && (
             <>
-              <Field name="senha" label="Senha" errors={errors} hint={PASSWORD_RULE}>
+              <Field
+                name="senha"
+                label="Senha"
+                errors={errors}
+                hint={<PasswordRules value={values.senha} />}
+              >
                 <Password
                   {...field('senha', true)}
                   label="Senha"
@@ -674,138 +765,145 @@ function AccountForm({
             </div>
           )}
         </div>
-        <div className="section-heading">
-          <span>02</span>
-          <h2>Informações acadêmicas</h2>
-        </div>
-        <div className="fields-grid">
-          {student ? (
-            <>
-              <Field name="matricula_estudante" label="Matrícula" errors={errors}>
-                <input
-                  {...field('matricula_estudante')}
-                  disabled={busy || !!original}
-                  autoComplete="off"
-                  maxLength={30}
-                  placeholder="Informe sua matrícula"
-                  required
-                />
-              </Field>
-              {original ? (
-                <div className="field">
-                  <label htmlFor="curso-cadastrado">Curso</label>
-                  <input
-                    id="curso-cadastrado"
-                    value={
-                      courses.find((course) => String(course.id_curso) === values.id_curso)
-                        ?.nome_curso ||
-                      (courseStatus === 'loading'
-                        ? 'Carregando curso…'
-                        : 'Curso vinculado ao seu cadastro')
-                    }
-                    disabled
-                  />
-                  <small>Matrícula e curso são mantidos pela instituição.</small>
-                </div>
+        {academic && (
+          <>
+            <div className="section-heading">
+              <span>02</span>
+              <h2>Informações acadêmicas</h2>
+            </div>
+            <div className="fields-grid">
+              {student ? (
+                <>
+                  <Field name="matricula_estudante" label="Matrícula" errors={errors}>
+                    <input
+                      {...field('matricula_estudante')}
+                      disabled={busy || !!original}
+                      autoComplete="off"
+                      maxLength={30}
+                      placeholder="Informe sua matrícula"
+                      required
+                    />
+                  </Field>
+                  {original ? (
+                    <div className="field">
+                      <label htmlFor="curso-cadastrado">Curso</label>
+                      <input
+                        id="curso-cadastrado"
+                        value={
+                          courses.find((course) => String(course.id_curso) === values.id_curso)
+                            ?.nome_curso ||
+                          (courseStatus === 'loading'
+                            ? 'Carregando curso…'
+                            : 'Curso vinculado ao seu cadastro')
+                        }
+                        disabled
+                      />
+                      <small>Matrícula e curso são mantidos pela instituição.</small>
+                    </div>
+                  ) : (
+                    <Field name="id_curso" label="Curso" errors={errors}>
+                      <select
+                        {...field('id_curso')}
+                        disabled={busy || courseStatus !== 'ready' || !courses.length}
+                        required
+                      >
+                        <option value="">
+                          {courseStatus === 'loading'
+                            ? 'Carregando cursos…'
+                            : 'Selecione seu curso'}
+                        </option>
+                        {courses.map((course) => (
+                          <option key={course.id_curso} value={course.id_curso}>
+                            {course.nome_curso}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  )}
+                  {!original && courseStatus === 'error' && (
+                    <div className="inline-warning full" role="alert">
+                      Não foi possível carregar os cursos.{' '}
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => setCourseAttempt((value) => value + 1)}
+                      >
+                        Tentar novamente
+                      </button>
+                    </div>
+                  )}
+                  {!original && courseStatus === 'ready' && !courses.length && (
+                    <div className="inline-warning full" role="status">
+                      Nenhum curso ativo disponível. Solicite à administração o cadastro do seu
+                      curso.
+                    </div>
+                  )}
+                </>
               ) : (
-                <Field name="id_curso" label="Curso" errors={errors}>
-                  <select
-                    {...field('id_curso')}
-                    disabled={busy || courseStatus !== 'ready' || !courses.length}
-                    required
-                  >
-                    <option value="">
-                      {courseStatus === 'loading' ? 'Carregando cursos…' : 'Selecione seu curso'}
-                    </option>
-                    {courses.map((course) => (
-                      <option key={course.id_curso} value={course.id_curso}>
-                        {course.nome_curso}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                <>
+                  <Field name="titulacao_professor" label="Titulação" errors={errors}>
+                    <select {...field('titulacao_professor')} required>
+                      <option value="">Selecione sua titulação</option>
+                      <option value="Especialista">Especialista</option>
+                      <option value="Mestre">Mestre</option>
+                      <option value="Doutor">Doutor</option>
+                    </select>
+                  </Field>
+                  <Field name="tipo_professor" label="Vínculo institucional" errors={errors}>
+                    <select {...field('tipo_professor')} disabled={busy || !!original}>
+                      <option value="interno">Professor interno · UEA</option>
+                      <option value="externo">Professor / avaliador externo</option>
+                    </select>
+                  </Field>
+                  <div className="full">
+                    <Field
+                      name="instituicao_origem_professor"
+                      label="Instituição de origem"
+                      optional={values.tipo_professor !== 'externo'}
+                      errors={errors}
+                    >
+                      <input
+                        {...field('instituicao_origem_professor')}
+                        autoComplete="organization"
+                        maxLength={200}
+                        placeholder="Nome da instituição"
+                      />
+                    </Field>
+                  </div>
+                  <div className="full">
+                    <Field
+                      name="areas_interesse"
+                      label="Áreas de interesse"
+                      optional
+                      errors={errors}
+                      hint="Separe por vírgulas. Até 20 áreas."
+                    >
+                      <input
+                        {...field('areas_interesse', true)}
+                        placeholder="Ex.: Engenharia de Software, Inteligência Artificial"
+                      />
+                    </Field>
+                  </div>
+                  <div className="full">
+                    <Field
+                      name="url_lattes_professor"
+                      label="Link do Currículo Lattes"
+                      optional
+                      errors={errors}
+                    >
+                      <input
+                        {...field('url_lattes_professor')}
+                        type="url"
+                        maxLength={2048}
+                        placeholder="https://lattes.cnpq.br/…"
+                      />
+                    </Field>
+                  </div>
+                </>
               )}
-              {!original && courseStatus === 'error' && (
-                <div className="inline-warning full" role="alert">
-                  Não foi possível carregar os cursos.{' '}
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => setCourseAttempt((value) => value + 1)}
-                  >
-                    Tentar novamente
-                  </button>
-                </div>
-              )}
-              {!original && courseStatus === 'ready' && !courses.length && (
-                <div className="inline-warning full" role="status">
-                  Nenhum curso ativo disponível. Solicite à administração o cadastro do seu curso.
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <Field name="titulacao_professor" label="Titulação" errors={errors}>
-                <select {...field('titulacao_professor')} required>
-                  <option value="">Selecione sua titulação</option>
-                  <option value="Especialista">Especialista</option>
-                  <option value="Mestre">Mestre</option>
-                  <option value="Doutor">Doutor</option>
-                </select>
-              </Field>
-              <Field name="tipo_professor" label="Vínculo institucional" errors={errors}>
-                <select {...field('tipo_professor')} disabled={busy || !!original}>
-                  <option value="interno">Professor interno · UEA</option>
-                  <option value="externo">Professor / avaliador externo</option>
-                </select>
-              </Field>
-              <div className="full">
-                <Field
-                  name="instituicao_origem_professor"
-                  label="Instituição de origem"
-                  optional={values.tipo_professor !== 'externo'}
-                  errors={errors}
-                >
-                  <input
-                    {...field('instituicao_origem_professor')}
-                    autoComplete="organization"
-                    maxLength={200}
-                    placeholder="Nome da instituição"
-                  />
-                </Field>
-              </div>
-              <div className="full">
-                <Field
-                  name="areas_interesse"
-                  label="Áreas de interesse"
-                  optional
-                  errors={errors}
-                  hint="Separe por vírgulas. Até 20 áreas."
-                >
-                  <input
-                    {...field('areas_interesse', true)}
-                    placeholder="Ex.: Engenharia de Software, Inteligência Artificial"
-                  />
-                </Field>
-              </div>
-              <div className="full">
-                <Field
-                  name="url_lattes_professor"
-                  label="Link do Currículo Lattes"
-                  optional
-                  errors={errors}
-                >
-                  <input
-                    {...field('url_lattes_professor')}
-                    type="url"
-                    maxLength={2048}
-                    placeholder="https://lattes.cnpq.br/…"
-                  />
-                </Field>
-              </div>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
         {!original && !student && (
           <p className="permission-note">
             <Icon name="shield" size={18} />

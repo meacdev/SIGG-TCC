@@ -45,8 +45,8 @@ def test_registration_history_notifications_and_teacher_read_only(
     )
     assert response.status_code == 201, response.json
     assert response.json["data"]["orientador"] == "Orientador de Teste"
-    assert len(app.outbox) == 3
-    assert {mail[0] for mail in app.outbox[-2:]} == {student["email_usuario"], app.outbox[0][0]}
+    assert len(app.outbox) == 4
+    assert {mail[0] for mail in app.outbox[-2:]} == {student["email_usuario"], app.outbox[1][0]}
     assert client.get(path, headers=teacher["headers"]).json["meta"]["total"] == 1
     assert (
         client.post(

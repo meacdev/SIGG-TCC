@@ -3,6 +3,7 @@ import { canAccess, type AcademicPage } from './navigation';
 import type { Teacher, User } from './types';
 
 const MENU: AcademicPage[] = [
+  'painel',
   'perfil',
   'turmas',
   'matriculas',
@@ -11,7 +12,11 @@ const MENU: AcademicPage[] = [
   'monitoramento',
   'organizar-defesas',
   'bancas',
+  'correcoes',
+  'entregas-finais',
+  'relatorios',
   'documentos',
+  'usuarios',
 ];
 
 const teacher = (tipo: Teacher['tipo_professor'] = 'interno'): Teacher => ({
@@ -28,17 +33,32 @@ const visible = (user: Access) => MENU.filter((page) => canAccess(page, user));
 describe('barra lateral por perfil (CR-2026-0004)', () => {
   it('estudante não vê turmas, monitoramento, defesas nem bancas', () => {
     const user = { perfis: ['estudante'], estudante: { matricula_estudante: '1', id_curso: 1 } };
-    expect(visible(user)).toEqual(['perfil', 'matriculas', 'trabalhos', 'reunioes', 'documentos']);
+    expect(visible(user)).toEqual([
+      'painel',
+      'perfil',
+      'matriculas',
+      'trabalhos',
+      'reunioes',
+      'documentos',
+    ]);
   });
 
   it('professor sem perfil de gestão não vê Minhas atas nem as telas da disciplina', () => {
     const user = { perfis: [], professor: teacher() };
-    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas']);
+    expect(visible(user)).toEqual([
+      'painel',
+      'perfil',
+      'trabalhos',
+      'reunioes',
+      'bancas',
+      'correcoes',
+    ]);
   });
 
   it('professor da disciplina vê as telas de gestão da turma', () => {
     const user = { perfis: ['professor_disciplina'], professor: teacher() };
     expect(visible(user)).toEqual([
+      'painel',
       'perfil',
       'turmas',
       'matriculas',
@@ -47,6 +67,9 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
       'monitoramento',
       'organizar-defesas',
       'bancas',
+      'correcoes',
+      'entregas-finais',
+      'relatorios',
     ]);
   });
 
@@ -56,13 +79,27 @@ describe('barra lateral por perfil (CR-2026-0004)', () => {
     expect(visible(coordinator)).toEqual(visible(subject));
   });
 
-  it('avaliador externo vê só cadastro, orientações, reuniões e bancas', () => {
-    const user = { perfis: ['avaliador', 'professor_disciplina'], professor: teacher('externo') };
-    expect(visible(user)).toEqual(['perfil', 'trabalhos', 'reunioes', 'bancas']);
+  it('docente externo vê só cadastro, orientações, reuniões, bancas e correções', () => {
+    const user = { perfis: ['professor', 'professor_disciplina'], professor: teacher('externo') };
+    expect(visible(user)).toEqual([
+      'painel',
+      'perfil',
+      'trabalhos',
+      'reunioes',
+      'bancas',
+      'correcoes',
+    ]);
   });
 
   it('conta sem vínculo acadêmico vê apenas Meu cadastro', () => {
     expect(visible({ perfis: [] })).toEqual(['perfil']);
+  });
+
+  it('administrador vê a gestão de usuários; os demais perfis não', () => {
+    expect(visible({ perfis: ['administrador'] })).toEqual(['perfil', 'usuarios']);
+    const coordinator = { perfis: ['coordenador', 'administrador'], professor: teacher() };
+    expect(visible(coordinator)).toContain('usuarios');
+    expect(canAccess('usuarios', { perfis: ['coordenador'], professor: teacher() })).toBe(false);
   });
 
   it('manuscrito da banca continua acessível pelo link do e-mail', () => {

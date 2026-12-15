@@ -9,12 +9,13 @@ from tests.conftest import headers
 
 def test_signup_hash_timestamp_and_optional_fields(app, signup, password):
     user = signup(
-        email_usuario="PROFESSOR@example.com",
+        email_usuario="PROFESSOR@uea.edu.br",
         areas_interesse=["IA", "IA", "Engenharia"],
         url_lattes_professor="https://lattes.cnpq.br/123",
     )
-    assert user["email_usuario"] == "professor@example.com"
-    assert user["perfis"] == []
+    assert user["email_usuario"] == "professor@uea.edu.br"
+    # CR-2026-0006: the teacher record brings the base profile with it.
+    assert user["perfis"] == ["professor"]
     assert user["data_criacao_usuario"].endswith("Z")
     assert sorted(user["professor"]["areas_interesse"]) == ["Engenharia", "IA"]
     with app.app_context():
@@ -56,7 +57,7 @@ def test_signup_hash_timestamp_and_optional_fields(app, signup, password):
 def test_registration_validation(client, password, field, value, code):
     payload = {
         "nome_usuario": "Nome",
-        "email_usuario": "pessoa@example.com",
+        "email_usuario": "pessoa@uea.edu.br",
         "senha": password,
         "titulacao_professor": "mestre",
         field: value,
@@ -74,12 +75,12 @@ def test_title_is_stored_with_dictionary_spelling(app, signup):
 
 
 def test_duplicate_email_is_case_insensitive(client, signup, password):
-    signup(email_usuario="pessoa@example.com")
+    signup(email_usuario="pessoa@uea.edu.br")
     response = client.post(
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Outra",
-            "email_usuario": "PESSOA@example.com",
+            "email_usuario": "PESSOA@uea.edu.br",
             "senha": password,
             "titulacao_professor": "doutor",
         },
@@ -96,7 +97,7 @@ def test_missing_fields_and_mass_assignment(client, data):
 def test_student_registration(client, password):
     payload = {
         "nome_usuario": "Estudante",
-        "email_usuario": "aluno@example.com",
+        "email_usuario": "aluno@uea.edu.br",
         "senha": password,
         "tipo_cadastro": "estudante",
         "matricula_estudante": "00012",
@@ -106,7 +107,7 @@ def test_student_registration(client, password):
     assert response.status_code == 201, response.json
     assert response.json["data"]["perfis"] == ["estudante"]
     assert response.json["data"]["estudante"]["matricula_estudante"] == "00012"
-    payload["email_usuario"] = "outro@example.com"
+    payload["email_usuario"] = "outro@uea.edu.br"
     assert client.post("/api/v1/usuarios", json=payload).status_code == 409
     payload["id_curso"] = 999
     assert client.post("/api/v1/usuarios", json=payload).status_code == 422
@@ -171,7 +172,7 @@ def test_email_change_requires_password_and_revokes_session(client, signup, logi
     user = signup()
     auth = headers(login(user)["access_token"])
     tag = client.get("/api/v1/usuarios/me", headers=auth).headers["ETag"]
-    data = {"email_usuario": "novo@example.com"}
+    data = {"email_usuario": "novo@uea.edu.br"}
     assert (
         client.patch("/api/v1/usuarios/me", headers=auth | {"If-Match": tag}, json=data).status_code
         == 401
@@ -197,7 +198,7 @@ def test_cpf_and_phone_are_optional_normalized_and_unique(client, signup, login,
         "/api/v1/usuarios",
         json={
             "nome_usuario": "Outra Pessoa",
-            "email_usuario": "outra@example.com",
+            "email_usuario": "outra@uea.edu.br",
             "senha": password,
             "titulacao_professor": "mestre",
             "cpf_usuario": "52998224725",
@@ -237,7 +238,7 @@ def test_cpf_and_phone_are_optional_normalized_and_unique(client, signup, login,
 def test_student_can_update_contact_fields(client, password, login):
     payload = {
         "nome_usuario": "Estudante",
-        "email_usuario": "contato@example.com",
+        "email_usuario": "contato@uea.edu.br",
         "senha": password,
         "tipo_cadastro": "estudante",
         "matricula_estudante": "00099",
@@ -253,3 +254,22 @@ def test_student_can_update_contact_fields(client, password, login):
     )
     assert response.status_code == 200, response.json
     assert response.json["data"]["telefone_usuario"] == "92988887777"
+
+
+def test_public_registration_requires_institutional_email_except_for_external_teachers(
+    client, password
+):
+    data = {
+        "nome_usuario": "Pessoa Teste",
+        "email_usuario": "pessoa@example.com",
+        "senha": password,
+        "titulacao_professor": "mestre",
+    }
+    rejected = client.post("/api/v1/usuarios", json=data)
+    assert rejected.status_code == 422
+    assert rejected.json["error"]["code"] == "UC_01_M05"
+    external = client.post(
+        "/api/v1/usuarios",
+        json={**data, "tipo_professor": "externo", "instituicao_origem_professor": "UFAM"},
+    )
+    assert external.status_code == 201, external.json

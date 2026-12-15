@@ -114,8 +114,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
         "professor_disciplina",
         "--id-curso",
         "1",
-        "--justificativa",
-        "Designação de docente",
     ]
     assert runner.invoke(args=args).exit_code == 0
     future = (utcnow() + timedelta(days=10)).isoformat()
@@ -136,8 +134,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 user["email_usuario"],
                 "--perfil",
                 "estudante",
-                "--justificativa",
-                "Teste",
             ]
         ).exit_code
         == 1
@@ -149,9 +145,7 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 "--email",
                 "missing@example.com",
                 "--perfil",
-                "orientador",
-                "--justificativa",
-                "Teste",
+                "coordenador",
             ]
         ).exit_code
         == 1
@@ -164,8 +158,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 user["email_usuario"],
                 "--perfil",
                 "coordenador",
-                "--justificativa",
-                "Teste",
             ]
         ).exit_code
         == 1
@@ -243,3 +235,28 @@ def test_postgres_migration_idempotent_and_audit_immutable(app, signup):
             with pytest.raises(SQLAlchemyError):
                 db.session.execute(text(statement))
             db.session.rollback()
+
+
+def test_profile_catalog_has_no_work_roles(app):
+    """CR-2026-0005: orientador e membro de banca são papéis no trabalho, não perfis."""
+    runner = app.test_cli_runner()
+    with app.app_context():
+        codes = set(db.session.scalars(select(Perfil.codigo_perfil)))
+    assert codes == {
+        "administrador",
+        "estudante",
+        "professor",
+        "professor_disciplina",
+        "coordenador",
+    }
+    for code in ("orientador", "avaliador", "professor"):
+        result = runner.invoke(
+            args=[
+                "conceder-perfil",
+                "--email",
+                "x@example.com",
+                "--perfil",
+                code,
+            ]
+        )
+        assert result.exit_code == 2, code

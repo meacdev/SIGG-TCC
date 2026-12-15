@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
-import { Field, Icon, Notice, Password, inputA11y } from './components';
+import { Field, Icon, Notice, Password, PasswordRules, inputA11y } from './components';
 import { PASSWORD_RULE, validEmail, validPassword } from './validation';
 
 type Step = 'email' | 'codigo' | 'senha';
@@ -58,8 +58,8 @@ export function RecoveryForm({
     const issues: Errors = {};
     if (step === 'email' && !validEmail(email))
       issues.email_usuario = 'Informe um endereço de e-mail válido.';
-    if (step === 'codigo' && !/^[0-9]{10}$/.test(code))
-      issues.codigo = 'Informe os 10 dígitos do código recebido por e-mail.';
+    if (step === 'codigo' && !/^[0-9]{6}$/.test(code))
+      issues.codigo = 'Informe os 6 dígitos do código recebido por e-mail.';
     if (step === 'senha') {
       if (!validPassword(password)) issues.nova_senha = PASSWORD_RULE;
       if (password !== confirmation)
@@ -166,7 +166,7 @@ export function RecoveryForm({
             name="codigo"
             label="Código de recuperação"
             errors={errors}
-            hint="Digite os 10 dígitos recebidos. São permitidas até 5 tentativas; cada novo envio invalida o código anterior."
+            hint="Digite os 6 dígitos recebidos. São permitidas até 5 tentativas; cada novo envio invalida o código anterior."
           >
             <input
               {...inputA11y('codigo', errors, true)}
@@ -175,8 +175,8 @@ export function RecoveryForm({
               autoComplete="one-time-code"
               inputMode="numeric"
               spellCheck={false}
-              maxLength={10}
-              pattern="[0-9]{10}"
+              maxLength={6}
+              pattern="[0-9]{6}"
               value={code}
               onChange={(event) => setCode(event.target.value)}
               disabled={busy}
@@ -186,7 +186,12 @@ export function RecoveryForm({
         )}
         {step === 'senha' && (
           <>
-            <Field name="nova_senha" label="Nova senha" errors={errors} hint={PASSWORD_RULE}>
+            <Field
+              name="nova_senha"
+              label="Nova senha"
+              errors={errors}
+              hint={<PasswordRules value={password} />}
+            >
               <Password
                 {...inputA11y('nova_senha', errors, true)}
                 label="Nova senha"

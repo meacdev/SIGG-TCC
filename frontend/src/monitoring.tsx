@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from './api';
+import { hashParam } from './navigation';
 import { Notice } from './components';
 import {
   catalog,
@@ -57,7 +58,7 @@ const EMPTY = 'Selecione ao menos um estudante para efetuar o disparo do e-mail 
 export function Monitoring({ onSessionEnded }: SessionProps) {
   const [classes, setClasses] = useState<ClassItem[]>([]),
     [allowed, setAllowed] = useState<boolean | null>(null),
-    [classId, setClassId] = useState(''),
+    [classId, setClassId] = useState(() => hashParam('turma') ?? ''),
     [status, setStatus] = useState('todos');
   const [matrix, setMatrix] = useState<Matrix | null>(null),
     [page, setPage] = useState(1),

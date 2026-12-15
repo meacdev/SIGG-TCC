@@ -8,7 +8,7 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   page,
   request,
 }, testInfo) => {
-  const email = `recuperacao-${crypto.randomUUID()}@example.com`;
+  const email = `recuperacao-${crypto.randomUUID()}@uea.edu.br`;
   expect(
     (
       await request.post('http://127.0.0.1:5001/api/v1/usuarios', {
@@ -32,8 +32,8 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   const mail = await (
     await request.get(`http://127.0.0.1:5001/__test__/mail?email=${encodeURIComponent(email)}`)
   ).json();
-  const code = /é: ([0-9]{10})\n/.exec(mail.content)?.[1];
-  expect(code).toMatch(/^[0-9]{10}$/);
+  const code = /é: ([0-9]{6})\n/.exec(mail.content)?.[1];
+  expect(code).toMatch(/^[0-9]{6}$/);
   await page
     .getByLabel('Código de recuperação')
     .fill(code === '0000000000' ? '1111111111' : '0000000000');
@@ -60,8 +60,9 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   await expect(page.getByRole('alert')).toContainText('E-mail ou senha inválidos');
   await page.getByLabel('Senha', { exact: true }).fill(newPassword);
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Meu cadastro' })).toHaveCount(1);
+  // UC12: estudantes e docentes entram pelo dashboard.
+  await expect(page).toHaveURL(/#\/painel$/);
+  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Área acadêmica' })).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Login realizado com sucesso!');
 });
@@ -74,15 +75,13 @@ test('UC02: conta desconhecida, reenvio, retorno ao login e acessibilidade móve
   await expect(page).toHaveTitle('Recuperar senha · SIGG-TCC');
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('alert')).toContainText('Revise os campos');
-  await page.getByLabel('E-mail', { exact: true }).fill('nao-cadastrado@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('nao-cadastrado@uea.edu.br');
   await page.getByRole('button', { name: 'Enviar código' }).click();
   await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
   await page.getByLabel('Código de recuperação').fill('A@12');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(
-    page.getByText('Informe os 10 dígitos do código recebido por e-mail.'),
-  ).toBeVisible();
-  await page.getByLabel('Código de recuperação').fill('1234567890');
+  await expect(page.getByText('Informe os 6 dígitos do código recebido por e-mail.')).toBeVisible();
+  await page.getByLabel('Código de recuperação').fill('123456');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Recuperação inválida ou expirada');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -98,7 +97,7 @@ test('UC02: conta desconhecida, reenvio, retorno ao login e acessibilidade móve
 
 test('UC02: falha no envio e limite de solicitações mantêm a etapa de e-mail', async ({ page }) => {
   await page.goto('/#/recuperar-senha');
-  await page.getByLabel('E-mail', { exact: true }).fill('docente@example.com');
+  await page.getByLabel('E-mail', { exact: true }).fill('docente@uea.edu.br');
   await page.route('**/auth/recuperacao-senha', (route) =>
     route.fulfill({
       status: 503,

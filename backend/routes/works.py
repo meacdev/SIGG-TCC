@@ -9,7 +9,7 @@ from backend.models import Professor, Usuario
 from backend.routes.catalogs import page_response
 from backend.security import authenticated
 from backend.serialization import resource_response
-from backend.services import works
+from backend.services import classes, orientation_changes, works
 
 bp = Blueprint("works", __name__, url_prefix="/api/v1")
 
@@ -36,9 +36,8 @@ def mine():
 @authenticated()
 def teachers():
     if not g.user.estudante:
-        raise APIError(
-            403, "ACESSO_NEGADO", "O catálogo de orientação exige uma conta de estudante."
-        )
+        # RF05: a equipe da disciplina também escolhe o docente substituto.
+        classes.manager()
     query = (
         select(Professor)
         .join(Usuario)
@@ -76,6 +75,17 @@ def assigned():
     return page_response(query, works.serialize)
 
 
+def teacher_links(work_id):
+    return list(
+        db.session.scalars(
+            select(Orientacao).where(
+                Orientacao.id_trabalho_tcc == work_id,
+                Orientacao.id_professor == g.user.id_usuario,
+            )
+        )
+    )
+
+
 @bp.get("/orientacoes/<int:work_id>")
 @authenticated()
 def detail(work_id):
@@ -84,10 +94,21 @@ def detail(work_id):
         not item
         or not g.user.professor
         or not g.user.professor.ativo_professor
-        or not any(o.id_professor == g.user.id_usuario for o in works.orientations(item))
+        or not (links := teacher_links(work_id))
     ):
         raise APIError(404, "TRABALHO_AUSENTE", "Trabalho não encontrado para seu vínculo.")
+    if all(link.data_encerramento_orientacao for link in links):
+        raise works.closed_error(max(links, key=lambda link: link.id_orientacao))
     return resource_response(item, works.serialize(item))
+
+
+@bp.get("/orientacoes/encerradas")
+@authenticated()
+def closed():
+    """Vínculos encerrados do docente: aviso de que o estudante mudou de orientador (RF05)."""
+    if not g.user.professor or not g.user.professor.ativo_professor:
+        raise APIError(403, "ACESSO_NEGADO", "Esta consulta exige docente ativo.")
+    return jsonify(data=orientation_changes.closed_links())
 
 
 @bp.post("/orientacoes/<int:orientation_id>/resposta")
@@ -115,4 +136,36 @@ def respond(orientation_id):
         works.serialize(item),
         code="ORIENTACAO_RESPONDIDA",
         message="Resposta de orientação registrada.",
+    )
+
+
+@bp.get("/turmas/<int:class_id>/orientacoes")
+@authenticated()
+def class_orientations(class_id):
+    """RF05: vínculos vigentes e histórico dos trabalhos da turma."""
+    classes.get_class(class_id)
+    return page_response(orientation_changes.class_works(class_id), orientation_changes.serialize)
+
+
+@bp.get("/turmas/<int:class_id>/orientacoes/<int:work_id>")
+@authenticated()
+def class_orientation(class_id, work_id):
+    classes.get_class(class_id)
+    item = orientation_changes.get_work(class_id, work_id)
+    return resource_response(item, orientation_changes.serialize(item))
+
+
+@bp.post("/turmas/<int:class_id>/orientacoes/<int:work_id>/troca")
+@authenticated()
+def change_orientation(class_id, work_id):
+    data = v.body(orientation_changes.FIELDS, {"papel", "justificativa"})
+    item, record, teacher = orientation_changes.change(class_id, work_id, data)
+    if teacher:
+        message = f"Troca registrada. {teacher.usuario.nome_usuario} recebeu o convite."
+    else:
+        message = "Vínculo encerrado. O estudante foi avisado para indicar outro docente."
+    if record.papel_orientacao == "orientador" and orientation_changes.has_scheduled_defense(item):
+        message += " Reagende a banca após o aceite para atualizar a presidência."
+    return resource_response(
+        item, orientation_changes.serialize(item), code="ORIENTACAO_ALTERADA", message=message
     )

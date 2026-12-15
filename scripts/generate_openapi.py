@@ -4,11 +4,14 @@ import json
 from pathlib import Path
 
 from openapi_academic import extend
+from openapi_corrections import extend as extend_corrections
+from openapi_dashboard import extend as extend_dashboard
 from openapi_defense_management import extend as extend_defense_management
 from openapi_defenses import extend as extend_defenses
 from openapi_documents import extend as extend_documents
 from openapi_meetings import extend as extend_meetings
 from openapi_monitoring import extend as extend_monitoring
+from openapi_rf05_rf15_rf18 import extend as extend_rf05_rf15_rf18
 from openapi_works import extend as extend_works
 
 
@@ -127,12 +130,13 @@ schemas = {
             "perfis": {
                 "type": "array",
                 "items": string(
+                    # CR-2026-0005: orientador e membro de banca são papéis, não perfis.
                     enum=[
+                        "administrador",
                         "estudante",
+                        "professor",
                         "professor_disciplina",
-                        "orientador",
                         "coordenador",
-                        "avaliador",
                     ]
                 ),
             },
@@ -463,9 +467,12 @@ extend(paths, schemas, operation, obj, string, identifier)
 extend_works(paths, schemas, operation, obj, string, identifier)
 extend_defenses(paths, schemas, operation, obj, string, identifier)
 extend_documents(paths, schemas, operation, obj, string, identifier)
+extend_corrections(paths, schemas, operation, obj, string, identifier)
+extend_dashboard(paths, schemas, operation, obj, string, identifier)
 extend_defense_management(paths, schemas, operation, obj, string, identifier)
 extend_meetings(paths, schemas, operation, obj, string, identifier)
 extend_monitoring(paths, schemas, operation, obj, string, identifier)
+extend_rf05_rf15_rf18(paths, schemas, operation, obj, string, identifier)
 
 document = {
     "openapi": "3.1.0",
