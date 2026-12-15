@@ -31,7 +31,8 @@ interface Teacher {
   nome_usuario: string;
 }
 const empty = {
-  periodo_letivo: '',
+  ano_letivo: '',
+  semestre_letivo: '',
   codigo_turma: '',
   nivel_turma: '',
   id_curso: '',
@@ -132,8 +133,10 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
       const v = r.body.data;
       setSelected(v);
       setEtag(r.etag || '');
+      const [year = '', term = ''] = v.periodo_letivo.split('/');
       setValues({
-        periodo_letivo: v.periodo_letivo,
+        ano_letivo: year,
+        semestre_letivo: term,
         codigo_turma: v.codigo_turma,
         nivel_turma: String(v.nivel_turma),
         id_curso: String(v.id_curso),
@@ -153,8 +156,8 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
     const invalid: Record<string, string> = {};
     for (const [key, value] of Object.entries(values))
       if (!value.trim()) invalid[key] = 'Obrigatório.';
-    if (values.periodo_letivo && !/^[0-9]{4}\/[12]$/.test(values.periodo_letivo))
-      invalid.periodo_letivo = 'Informe AAAA/1 ou AAAA/2.';
+    if (values.ano_letivo && !/^(19|20)[0-9]{2}$/.test(values.ano_letivo))
+      invalid.ano_letivo = 'Informe o ano com quatro dígitos, por exemplo 2026.';
     if (values.codigo_turma && !/^EST[A-Z]+[0-9]+$/i.test(values.codigo_turma))
       invalid.codigo_turma = 'Use EST<SIGLA><NUM>, por exemplo ESTCOMP01.';
     setErrors(invalid);
@@ -170,7 +173,8 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
           method: selected ? 'PATCH' : 'POST',
           headers: selected ? { 'If-Match': etag } : {},
           body: JSON.stringify({
-            ...values,
+            periodo_letivo: `${values.ano_letivo}/${values.semestre_letivo}`,
+            codigo_turma: values.codigo_turma,
             nivel_turma: Number(values.nivel_turma),
             id_curso: Number(values.id_curso),
             id_professor_responsavel: Number(values.id_professor_responsavel),
@@ -186,7 +190,7 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
     } catch (e) {
       error(e);
       if (e instanceof ApiError && e.code === 'TURMA_DUPLICADA')
-        setErrors({ codigo_turma: e.message, periodo_letivo: e.message });
+        setErrors({ codigo_turma: e.message, ano_letivo: e.message, semestre_letivo: e.message });
     } finally {
       setBusy(false);
     }
@@ -254,19 +258,38 @@ export function Classes({ onSessionEnded, user }: SessionProps & { user: User | 
       <form className="academic-box" onSubmit={save} noValidate aria-label="Cadastro de turma">
         <h2>{selected ? 'Editar turma' : 'Nova turma'}</h2>
         <div className="academic-grid">
-          <AcademicField
-            name="periodo_letivo"
-            label="Ano/Semestre letivo"
-            error={errors.periodo_letivo}
-          >
+          <AcademicField name="ano_letivo" label="Ano letivo" error={errors.ano_letivo}>
             <input
-              {...fieldProps('periodo_letivo', errors)}
-              placeholder="2026/2"
-              value={values.periodo_letivo}
-              onChange={(e) => setValues({ ...values, periodo_letivo: e.target.value })}
+              {...fieldProps('ano_letivo', errors)}
+              placeholder="2026"
+              inputMode="numeric"
+              maxLength={4}
+              value={values.ano_letivo}
+              onChange={(e) =>
+                setValues({ ...values, ano_letivo: e.target.value.replace(/\D/g, '') })
+              }
               disabled={busy}
               required
             />
+          </AcademicField>
+          <AcademicField
+            name="semestre_letivo"
+            label="Período letivo"
+            error={errors.semestre_letivo}
+          >
+            <select
+              {...fieldProps('semestre_letivo', errors)}
+              value={values.semestre_letivo}
+              onChange={(e) => setValues({ ...values, semestre_letivo: e.target.value })}
+              disabled={busy}
+              required
+            >
+              <option value="" disabled>
+                Selecione
+              </option>
+              <option value="1">1º período</option>
+              <option value="2">2º período</option>
+            </select>
           </AcademicField>
           <AcademicField name="nivel_turma" label="Disciplina" error={errors.nivel_turma}>
             <select

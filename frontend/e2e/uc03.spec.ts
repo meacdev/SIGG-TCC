@@ -9,7 +9,8 @@ test('UC03: cadastro, duplicata, alteração, código e inativação de turma', 
   await page.getByRole('link', { name: 'Turmas', exact: true }).click();
   await page.getByRole('button', { name: 'Cadastrar turma', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('campos obrigatórios');
-  await page.getByLabel('Ano/Semestre letivo', { exact: true }).fill('2026/3');
+  await page.getByLabel('Ano letivo', { exact: true }).fill('26');
+  await page.getByLabel('Período letivo', { exact: true }).selectOption('2');
   await page.getByLabel('Disciplina', { exact: true }).selectOption('1');
   await page.getByLabel('Código da turma', { exact: true }).fill('ESTSI03');
   await page.getByLabel('Curso da turma', { exact: true }).selectOption('1');
@@ -17,11 +18,11 @@ test('UC03: cadastro, duplicata, alteração, código e inativação de turma', 
     .getByLabel('Professor responsável', { exact: true })
     .selectOption({ label: 'Professora de Teste' });
   await page.getByRole('button', { name: 'Cadastrar turma', exact: true }).click();
-  await expect(page.getByLabel('Ano/Semestre letivo', { exact: true })).toHaveAttribute(
+  await expect(page.getByLabel('Ano letivo', { exact: true })).toHaveAttribute(
     'aria-invalid',
     'true',
   );
-  await page.getByLabel('Ano/Semestre letivo', { exact: true }).fill('2026/2');
+  await page.getByLabel('Ano letivo', { exact: true }).fill('2026');
   await page.getByRole('button', { name: 'Cadastrar turma', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Turma cadastrada com sucesso!');
   const code = await page.locator('.academic-box code').textContent();
@@ -29,7 +30,8 @@ test('UC03: cadastro, duplicata, alteração, código e inativação de turma', 
   await page.getByRole('button', { name: 'Gerar novo código de acesso', exact: true }).click();
   await expect(page.locator('.academic-box code')).not.toHaveText(code!);
   await page.getByRole('button', { name: 'Nova turma', exact: true }).click();
-  await page.getByLabel('Ano/Semestre letivo', { exact: true }).fill('2026/2');
+  await page.getByLabel('Ano letivo', { exact: true }).fill('2026');
+  await page.getByLabel('Período letivo', { exact: true }).selectOption('2');
   await page.getByLabel('Disciplina', { exact: true }).selectOption('1');
   await page.getByLabel('Código da turma', { exact: true }).fill('ESTSI03');
   await page.getByLabel('Curso da turma', { exact: true }).selectOption('1');
