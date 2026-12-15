@@ -178,7 +178,6 @@ export function ConfirmEmail({ onConfirmed }: { onConfirmed: (message: string) =
   return (
     <section className="login-section">
       <div className="page-intro">
-        <span className="eyebrow">ALTERAÇÃO DE E-MAIL</span>
         <h1>Confirme seu novo e-mail</h1>
         <p>
           A secretaria atualizou o e-mail da sua conta. Confirme para passar a entrar com este

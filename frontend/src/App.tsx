@@ -289,12 +289,6 @@ export function App() {
               </a>
             ))}
           </nav>
-          {!signedIn && (
-            <p className="side-note">
-              Um ponto de encontro para estudantes e docentes em cada etapa do trabalho de conclusão
-              de curso.
-            </p>
-          )}
         </div>
         <div className="side-foot">
           <b className="uea">UEA</b>
@@ -372,11 +366,7 @@ export function App() {
             />
           )}
           {view === 'painel' && api.hasSession() && (
-            <Dashboard
-              onSessionEnded={sessionEnded}
-              userName={me?.nome_usuario}
-              initialNotice={notice}
-            />
+            <Dashboard onSessionEnded={sessionEnded} initialNotice={notice} />
           )}
           {view === 'perfil' && api.hasSession() && (
             <Profile onSessionEnded={sessionEnded} initialNotice={notice} onUserChanged={setMe} />
@@ -430,10 +420,7 @@ export function App() {
             <Monitoring onSessionEnded={sessionEnded} />
           )}
         </main>
-        <footer className="page-footer">
-          <span>SIGG-TCC · Equipe Compila-dores</span>
-          <span>Conhecimento em conexão.</span>
-        </footer>
+        <footer className="page-footer">SIGG-TCC · Equipe Compila-dores</footer>
       </div>
     </div>
   );
@@ -570,8 +557,7 @@ function AccountForm({
         <span className="success-icon">
           <Icon name="check" size={36} />
         </span>
-        <span className="eyebrow">TUDO PRONTO PARA COMEÇAR</span>
-        <h1>Boas-vindas ao SIGG-TCC!</h1>
+        <h1>Cadastro concluído</h1>
         <Notice success message="Cadastro realizado com sucesso!" />
         <p>
           Sua conta foi criada para <strong>{receipt.email_usuario}</strong>. Agora você já pode
@@ -603,11 +589,7 @@ function AccountForm({
     <section className="account-section">
       {!original && (
         <div className="page-intro">
-          <span className="eyebrow">
-            <span className="tiny-dot" /> FAÇA PARTE DESSA JORNADA
-          </span>
           <h1>Crie sua conta</h1>
-          <p>Preencha seus dados para começar no SIGG-TCC.</p>
         </div>
       )}
       <form
@@ -942,14 +924,6 @@ function AccountForm({
             </button>
           )}
         </div>
-        {!original && (
-          <p className="form-footnote">
-            <Icon name="shield" size={15} />
-            <span>
-              Seus dados serão utilizados para sua participação no processo acadêmico de TCC.
-            </span>
-          </p>
-        )}
       </form>
       {!original && (
         <div className="login-prompt">
@@ -1002,9 +976,7 @@ function LoginForm({
   return (
     <section className="login-section">
       <div className="page-intro">
-        <span className="eyebrow">BOM TER VOCÊ DE VOLTA</span>
         <h1>Entre na sua conta</h1>
-        <p>Acesse e mantenha seu cadastro atualizado.</p>
       </div>
       {notice && <Notice success message={notice} />}
       {message && <Notice message={message} />}
@@ -1083,9 +1055,7 @@ function Profile({
   return (
     <section className="profile-section">
       <div className="page-intro">
-        <span className="eyebrow">SUA CONTA NO SIGG-TCC</span>
         <h1>Meu cadastro</h1>
-        <p>Consulte e atualize suas informações.</p>
       </div>
       {message && (
         <Notice message={message}>

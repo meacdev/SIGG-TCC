@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test('UC13: matriz, histórico, filtro e confirmação de cobrança em todas as páginas', async ({
@@ -71,18 +71,15 @@ test('UC13: matriz, histórico, filtro e confirmação de cobrança em todas as 
   await page.screenshot({ path: 'test-results/uc13-mobile.png', fullPage: true });
 });
 
-const menuItems = async (page: Page) =>
-  (await page.getByRole('navigation', { name: 'Área acadêmica' }).getByRole('link').all()).map(
-    (link) => link.textContent(),
-  );
-
 test('UC13: estudante não vê nem acessa o painel de monitoramento', async ({ page }) => {
   await page.goto('/#/entrar');
   await page.getByLabel('E-mail', { exact: true }).fill('estudante@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
-  expect(await Promise.all(await menuItems(page))).toEqual([
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Área acadêmica' }).getByRole('link'),
+  ).toHaveText([
     'Dashboard',
     'Meu cadastro',
     'Matrículas',
@@ -104,8 +101,10 @@ test('UC13: professora da disciplina vê as telas de gestão e não vê Minhas a
   await page.getByLabel('E-mail', { exact: true }).fill('professora@uea.edu.br');
   await page.getByLabel('Senha', { exact: true }).fill('Senha de teste UC03 123');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /^Olá, / })).toBeVisible();
-  expect(await Promise.all(await menuItems(page))).toEqual([
+  await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Área acadêmica' }).getByRole('link'),
+  ).toHaveText([
     'Dashboard',
     'Meu cadastro',
     'Turmas',

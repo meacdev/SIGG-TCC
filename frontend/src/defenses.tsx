@@ -134,7 +134,6 @@ export function Defenses({ onSessionEnded }: { onSessionEnded: (message: string)
   return (
     <section className="defense-portal">
       <div className="page-intro">
-        <span className="eyebrow">AVALIAÇÃO ACADÊMICA</span>
         <h2>{selected ? 'Avaliar defesa' : 'Minhas bancas'}</h2>
         <p>
           {selected

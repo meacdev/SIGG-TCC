@@ -1118,11 +1118,9 @@ const M01 = 'Não foi possível carregar todas as informações do dashboard. Te
 
 export function Dashboard({
   onSessionEnded,
-  userName,
   initialNotice,
 }: {
   onSessionEnded: (message: string) => void;
-  userName?: string;
   initialNotice?: string;
 }) {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -1194,7 +1192,6 @@ export function Dashboard({
     if (JSON.stringify(draft) === JSON.stringify(applied)) retry();
   }
 
-  const firstName = (userName || '').trim().split(/\s+/)[0];
   const missing = data?.indisponiveis || [];
   const filtersVisible = current === 'disciplina' || current === 'coordenacao';
   // FE01: sem resposta do servidor, os números anteriores não são reapresentados como atuais.
@@ -1204,9 +1201,7 @@ export function Dashboard({
   return (
     <section className="dashboard">
       <div className="page-intro">
-        <span className="eyebrow">PAINEL DE ACOMPANHAMENTO</span>
-        <h2>{firstName ? `Olá, ${firstName}` : 'Dashboard'}</h2>
-        <p>Pendências, prazos e indicadores conforme seus perfis e vínculos acadêmicos.</p>
+        <h2>Dashboard</h2>
       </div>
       {initialNotice && <Notice success message={initialNotice} />}
       {(failed || missing.length > 0) && (
