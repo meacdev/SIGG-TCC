@@ -60,7 +60,6 @@ def test_enroll_search_duplicate_remove_history_and_reenroll(
     removal = base + f"/matriculas/{identifier}"
     payload = {
         "confirmacao": f"{student['nome_usuario']}/{created_class.json['data']['codigo_turma']}",
-        "motivo": "Inclusão indevida",
     }
     assert client.delete(removal, headers=headers, json=payload).status_code == 428
     version = {**headers, "If-Match": response.headers["ETag"]}
@@ -156,7 +155,6 @@ def test_failed_email_is_persisted_and_retried(app, client, created_class, teach
             "confirmacao": (
                 f"{student['nome_usuario']}/{created_class.json['data']['codigo_turma']}"
             ),
-            "motivo": "Correção",
         },
     )
     assert removed.status_code == 200
@@ -172,3 +170,30 @@ def test_failed_email_is_persisted_and_retried(app, client, created_class, teach
         assert item.situacao_notificacao == "enviada"
         assert item.tentativas_notificacao == 2
     assert len(app.outbox) == 2
+
+
+def test_student_attends_a_single_active_class(
+    client, created_class, class_payload, teacher, student
+):
+    headers = teacher["headers"]
+    first = created_class.json["data"]
+    other = client.post(
+        "/api/v1/turmas", headers=headers, json={**class_payload, "codigo_turma": "ESTCOMP02"}
+    ).json["data"]
+    body = {"id_estudante": student["id_usuario"]}
+    enrolled = client.post(
+        f"/api/v1/turmas/{first['id_turma']}/matriculas", headers=headers, json=body
+    )
+    assert enrolled.status_code == 201
+    second = f"/api/v1/turmas/{other['id_turma']}/matriculas"
+    refused = client.post(second, headers=headers, json=body)
+    assert refused.status_code == 409
+    assert refused.json["error"]["code"] == "MATRICULA_EXISTENTE"
+    assert first["codigo_turma"] in refused.json["error"]["message"]
+    removal = client.delete(
+        f"/api/v1/turmas/{first['id_turma']}/matriculas/{enrolled.json['data']['id_matricula']}",
+        headers={**headers, "If-Match": enrolled.headers["ETag"]},
+        json={"confirmacao": f"{student['nome_usuario']}/{first['codigo_turma']}"},
+    )
+    assert removal.status_code == 200, removal.json
+    assert client.post(second, headers=headers, json=body).status_code == 201

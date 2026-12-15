@@ -79,8 +79,8 @@ def remove(class_id, enrollment_id):
     if not item:
         raise APIError(404, "MATRICULA_AUSENTE", "Matrícula não encontrada.")
     check_version(item)
-    data = v.body({"confirmacao", "motivo"}, {"confirmacao", "motivo"})
-    result = enrollments.remove(item, data["confirmacao"], v.text(data["motivo"], "motivo", 2000))
+    data = v.body({"confirmacao"}, {"confirmacao"})
+    result = enrollments.remove(item, data["confirmacao"])
     return resource_response(
         item, result, code="UC_04_M04", message="O estudante foi removido da turma com sucesso!"
     )
