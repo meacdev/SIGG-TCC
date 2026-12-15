@@ -39,7 +39,6 @@ MESSAGES = {
     6: "Seu perfil não permite esta operação.",
     7: "Este perfil exige um docente interno ativo e um curso ativo.",
     8: "Informe o departamento/unidade do coordenador.",
-    9: "Informe a justificativa da operação.",
     10: "A data de expiração deve ser posterior à data atual.",
     11: "Você não pode inativar a própria conta nem remover o próprio perfil de administrador.",
     12: (
@@ -68,15 +67,14 @@ CREATE_FIELDS = {
 UPDATE_FIELDS = CREATE_FIELDS - {"tipo_cadastro"}
 STUDENT_FIELDS = {"matricula_estudante", "id_curso"}
 TEACHER_FIELDS = {"tipo_professor", "titulacao_professor", "instituicao_origem_professor"}
-STATUS_FIELDS = {"ativo_usuario", "justificativa"}
+STATUS_FIELDS = {"ativo_usuario"}
 GRANT_FIELDS = {
     "codigo_perfil",
     "id_curso",
     "departamento_unidade",
     "data_expiracao",
-    "justificativa",
 }
-REVOKE_FIELDS = {"codigo_perfil", "id_curso", "justificativa"}
+REVOKE_FIELDS = {"codigo_perfil", "id_curso"}
 COURSE_PROFILES = ("professor_disciplina", "coordenador")
 MANAGED_PROFILES = ("administrador", *COURSE_PROFILES)
 # RN 10 and CR-2026-0007: academic links of a teacher, as (owner column, conditions).
@@ -132,13 +130,6 @@ def reject_fields(data, names):
     present = {k: "Não se aplica ao tipo de cadastro." for k in names if k in data}
     if present:
         fail(422, 3, present)
-
-
-def justification(data):
-    value = data.get("justificativa")
-    if not isinstance(value, str) or not value.strip():
-        fail(422, 9, {"justificativa": "Obrigatório."})
-    return formatted("justificativa", v.text, value, "justificativa", 1000)
 
 
 def today():
@@ -668,7 +659,6 @@ def change_status(user_id, data):
     if type(data.get("ativo_usuario")) is not bool:
         require_fields(data, ("ativo_usuario",))
         fail(422, 3, {"ativo_usuario": "Informe true ou false."})
-    reason = justification(data)
     active = data["ativo_usuario"]
     user = lock_target(user_id)
     if not active and user.id_usuario == g.user.id_usuario:
@@ -692,7 +682,6 @@ def change_status(user_id, data):
             "usuario",
             user.id_usuario,
             log,
-            reason=reason,
         )
     db.session.commit()
     return user
@@ -757,7 +746,6 @@ def grant_profile(user_id, data):
         require_fields(data, ("id_curso",))
     elif {"id_curso", "departamento_unidade"} & set(data):
         reject_fields(data, {"id_curso", "departamento_unidade"})
-    reason = justification(data)
     expiration = parse_expiration(data.get("data_expiracao"))
     if code == "administrador" and expiration:
         fail(422, 3, {"data_expiracao": "O perfil de administrador não possui expiração."})
@@ -816,7 +804,7 @@ def grant_profile(user_id, data):
     log[f"perfil_{code}"] = (effective, True)
     log[f"expiracao_{code}"] = (iso(previous_expiration) if effective else None, iso(expiration))
     user.data_atualizacao_usuario = utcnow()
-    audit(g.user.id_usuario, "concessao_perfil", "usuario", user.id_usuario, log, reason=reason)
+    audit(g.user.id_usuario, "concessao_perfil", "usuario", user.id_usuario, log)
     db.session.commit()
     return user
 
@@ -831,7 +819,6 @@ def revoke_profile(user_id, data):
     else:
         reject_fields(data, {"id_curso"})
         course_id = None
-    reason = justification(data)
     user = lock_target(user_id)
     if code == "administrador" and user.id_usuario == g.user.id_usuario:
         fail(409, 11)
@@ -857,6 +844,6 @@ def revoke_profile(user_id, data):
         association.data_expiracao_usuario_perfil = utcnow()
     log[f"perfil_{code}"] = (True, remains)
     user.data_atualizacao_usuario = utcnow()
-    audit(g.user.id_usuario, "revogacao_perfil", "usuario", user.id_usuario, log, reason=reason)
+    audit(g.user.id_usuario, "revogacao_perfil", "usuario", user.id_usuario, log)
     db.session.commit()
     return user

@@ -13051,14 +13051,10 @@
                 "properties": {
                   "ativo_usuario": {
                     "type": "boolean"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "ativo_usuario",
-                  "justificativa"
+                  "ativo_usuario"
                 ]
               }
             }
@@ -13217,14 +13213,10 @@
                       "null"
                     ],
                     "format": "date-time"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "codigo_perfil",
-                  "justificativa"
+                  "codigo_perfil"
                 ]
               }
             }
@@ -13373,14 +13365,10 @@
                   },
                   "id_curso": {
                     "type": "integer"
-                  },
-                  "justificativa": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "codigo_perfil",
-                  "justificativa"
+                  "codigo_perfil"
                 ]
               }
             }
@@ -18514,14 +18502,10 @@
           "correcoes": {
             "type": "string",
             "maxLength": 10000
-          },
-          "justificativa": {
-            "type": "string",
-            "maxLength": 2000
           }
         },
         "additionalProperties": false,
-        "description": "RN05: o resultado é calculado pela média final. Média ≥ 6,0 aprova; com observação de alterações (correcoes), aprova com correções e exige prazo; abaixo de 6,0, reprova. TCC 2 e artigo aprovados recebem a Folha de Aprovação no mesmo PDF. Reemissão exige justificativa e é bloqueada após arquivo assinado ou submissão de correções."
+        "description": "RN05: o resultado é calculado pela média final. Média ≥ 6,0 aprova; com observação de alterações (correcoes), aprova com correções e exige prazo; abaixo de 6,0, reprova. TCC 2 e artigo aprovados recebem a Folha de Aprovação no mesmo PDF. A reemissão é bloqueada após arquivo assinado ou submissão de correções."
       },
       "AtaAluno": {
         "type": "object",

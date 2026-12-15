@@ -46,9 +46,6 @@ test('UC14: pré-cadastra docente, concede perfil e ativa a conta pelo convite',
   await page.getByRole('button', { name: 'Conceder perfil', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Confirmar concessão', exact: true }).click();
-  await expect(dialog).toContainText('Informe a justificativa da operação.');
-  await dialog.getByLabel('Justificativa', { exact: true }).fill('Docente da disciplina em 2026/2');
-  await dialog.getByRole('button', { name: 'Confirmar concessão', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Perfil de acesso atualizado com sucesso!');
   await expect(

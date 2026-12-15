@@ -149,8 +149,6 @@ def test_coordinator_requires_department(app, signup):
             "coordenador",
             "--id-curso",
             "1",
-            "--justificativa",
-            "Designação institucional",
         ]
     )
     assert result.exit_code == 1
@@ -172,8 +170,6 @@ def test_coordinator_can_assign_teacher_and_catalogs(
             "1",
             "--departamento",
             "Escola Superior de Tecnologia",
-            "--justificativa",
-            "Designação institucional",
         ]
     )
     assert result.exit_code == 0, result.output + str(result.exception)

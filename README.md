@@ -88,15 +88,15 @@ Crie a conta docente pela tela de cadastro. Ela entra e edita o próprio perfil,
 
 ```powershell
 # Substitua e-mails, ID do curso e departamento pelos valores reais
-.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email docente@instituicao.edu.br --perfil professor_disciplina --id-curso 1 --justificativa "Designação para ministrar TCC"
-.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email coordenador@instituicao.edu.br --perfil coordenador --id-curso 1 --departamento "Departamento de Computação" --justificativa "Portaria de coordenação"
+.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email docente@instituicao.edu.br --perfil professor_disciplina --id-curso 1
+.\.venv\Scripts\python.exe -m flask --app backend.app:create_app conceder-perfil --email coordenador@instituicao.edu.br --perfil coordenador --id-curso 1 --departamento "Departamento de Computação"
 ```
 
 - `professor_disciplina` e `coordenador` exigem professor **interno** com cadastro ativo. `--departamento` é obrigatório para o coordenador quando o vínculo ainda não o possui.
 - O professor gerencia as próprias turmas nos cursos em que tem o papel. O coordenador gerencia as turmas dos cursos que coordena e pode autorizar professores desses cursos.
 - `--revogar` retira o papel do curso indicado. O perfil do usuário só expira quando não restar curso com esse papel. `--expira-em` aceita data ISO 8601 futura com fuso.
 - O primeiro administrador também é criado aqui, com `--perfil administrador` e sem curso. Os demais são concedidos pela API do UC14 (`docs/UC14.md`).
-- Toda concessão e revogação exige justificativa e gera auditoria com ator de sistema (`id_usuario=NULL`).
+- Toda concessão e revogação gera auditoria com ator de sistema (`id_usuario=NULL`).
 
 ## Comandos
 

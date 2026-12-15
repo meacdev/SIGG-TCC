@@ -114,8 +114,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
         "professor_disciplina",
         "--id-curso",
         "1",
-        "--justificativa",
-        "Designação de docente",
     ]
     assert runner.invoke(args=args).exit_code == 0
     future = (utcnow() + timedelta(days=10)).isoformat()
@@ -136,8 +134,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 user["email_usuario"],
                 "--perfil",
                 "estudante",
-                "--justificativa",
-                "Teste",
             ]
         ).exit_code
         == 1
@@ -150,8 +146,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 "missing@example.com",
                 "--perfil",
                 "coordenador",
-                "--justificativa",
-                "Teste",
             ]
         ).exit_code
         == 1
@@ -164,8 +158,6 @@ def test_admin_cli_seed_courses_periods_grant_revoke(app, signup, client, login)
                 user["email_usuario"],
                 "--perfil",
                 "coordenador",
-                "--justificativa",
-                "Teste",
             ]
         ).exit_code
         == 1
@@ -265,8 +257,6 @@ def test_profile_catalog_has_no_work_roles(app):
                 "x@example.com",
                 "--perfil",
                 code,
-                "--justificativa",
-                "x",
             ]
         )
         assert result.exit_code == 2, code
