@@ -560,7 +560,7 @@ function UserForm({
             type="tel"
             autoComplete="off"
             placeholder="(92) 99999-9999"
-            maxLength={30}
+            maxLength={19}
           />,
           true,
         )}

@@ -2,6 +2,7 @@ import type { Title } from './types';
 import {
   digits,
   formatCpf,
+  formatPhone,
   institutional,
   INSTITUTIONAL_DOMAIN,
   nameIssue,
@@ -144,7 +145,7 @@ export function valuesFrom(user: ManagedUser): UserValues {
     nome_usuario: user.nome_usuario,
     email_usuario: user.email_usuario,
     cpf_usuario: formatCpf(user.cpf_usuario),
-    telefone_usuario: user.telefone_usuario || '',
+    telefone_usuario: formatPhone(user.telefone_usuario),
     tipo_cadastro: user.tipo_cadastro,
     matricula_estudante: user.estudante?.matricula_estudante || '',
     id_curso: String(user.estudante?.id_curso || ''),

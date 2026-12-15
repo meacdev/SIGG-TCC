@@ -32,8 +32,8 @@ test('UC02: recupera por e-mail, valida o código e entra com a nova senha', asy
   const mail = await (
     await request.get(`http://127.0.0.1:5001/__test__/mail?email=${encodeURIComponent(email)}`)
   ).json();
-  const code = /é: ([0-9]{10})\n/.exec(mail.content)?.[1];
-  expect(code).toMatch(/^[0-9]{10}$/);
+  const code = /é: ([0-9]{6})\n/.exec(mail.content)?.[1];
+  expect(code).toMatch(/^[0-9]{6}$/);
   await page
     .getByLabel('Código de recuperação')
     .fill(code === '0000000000' ? '1111111111' : '0000000000');
@@ -80,10 +80,8 @@ test('UC02: conta desconhecida, reenvio, retorno ao login e acessibilidade móve
   await expect(page.getByRole('heading', { name: 'Confira seu e-mail' })).toBeVisible();
   await page.getByLabel('Código de recuperação').fill('A@12');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
-  await expect(
-    page.getByText('Informe os 10 dígitos do código recebido por e-mail.'),
-  ).toBeVisible();
-  await page.getByLabel('Código de recuperação').fill('1234567890');
+  await expect(page.getByText('Informe os 6 dígitos do código recebido por e-mail.')).toBeVisible();
+  await page.getByLabel('Código de recuperação').fill('123456');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Recuperação inválida ou expirada');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

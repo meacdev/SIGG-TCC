@@ -521,6 +521,16 @@ legend {
 .field .field-error {
   color: var(--danger);
 }
+.password-rules {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #63705f;
+}
+.password-rules .unmet {
+  color: var(--danger);
+}
 .password-input {
   position: relative;
   display: flex;

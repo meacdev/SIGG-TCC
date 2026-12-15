@@ -70,7 +70,7 @@ Editar o e-mail exige `senha_atual` e revoga todas as sessões: solicite novo lo
 ## Recuperação de senha
 
 1. Envie `{"email_usuario":"..."}` para `/auth/recuperacao-senha`. A resposta `202` contém `data.id_recuperacao` e uma mensagem genérica, inclusive para contas inexistentes ou inativas.
-2. O usuário recebe um código de dez dígitos por e-mail, válido por dez minutos. Envie `id_recuperacao` e `codigo` para `/auth/recuperacao-senha/verificar`. São permitidas cinco tentativas por recuperação. Um novo pedido invalida os anteriores.
+2. O usuário recebe um código de seis dígitos por e-mail, válido por dez minutos. Envie `id_recuperacao` e `codigo` para `/auth/recuperacao-senha/verificar`. São permitidas cinco tentativas por recuperação. Um novo pedido invalida os anteriores.
 3. Guarde `data.token_redefinicao` em memória. Envie esse token, `id_recuperacao`, `nova_senha` e `confirmacao_senha` para `/auth/recuperacao-senha/redefinir`.
 4. O código e o token só podem ser utilizados uma vez. A senha é substituída e todas as sessões anteriores são revogadas. Retorne à tela de login.
 
