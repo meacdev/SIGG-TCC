@@ -31,7 +31,14 @@ def test_defense_from_rubric_to_issued_documents(
     auth = teacher["headers"]
     waiting = client.get(f"{prefix}/bancas", headers=auth)
     assert waiting.status_code == 200, waiting.json
-    assert waiting.json["data"]["trabalhos"] == []
+    pending = waiting.json["data"]["trabalhos"]
+    assert [(w["id"], w["orientador"], w["banca"]) for w in pending] == [
+        (work["id_etapa"], None, None)
+    ]
+    assert pending[0]["pendencias"] == [
+        "Orientador com convite de orientação aceito.",
+        "Manuscrito em PDF enviado pelo estudante.",
+    ]
     current = client.get(f"/api/v1/orientacoes/{work['id_trabalho_tcc']}", headers=auth)
     accepted = client.post(
         f"/api/v1/orientacoes/{work['orientacoes'][0]['id_orientacao']}/resposta",
@@ -61,6 +68,8 @@ def test_defense_from_rubric_to_issued_documents(
             "nivel": 1,
             "tempo_apresentacao": 15,
             "manuscrito": True,
+            "banca": None,
+            "pendencias": [],
         }
     ]
     preview = f"{prefix}/etapas/{work['id_etapa']}/manuscrito"
@@ -119,6 +128,8 @@ def test_defense_from_rubric_to_issued_documents(
     assert booked.json["code"] == "UC_07_M01"
     assert booked.json["data"]["tempo_apresentacao"] == 15
     identifier = booked.json["data"]["id"]
+    listed = client.get(f"{prefix}/bancas", headers=auth).json["data"]["trabalhos"]
+    assert listed[0]["banca"] == identifier
     assert not client.post(availability, headers=auth, json=slot).json["data"]["disponivel"]
     editing = client.post(availability, headers=auth, json={**slot, "banca": identifier})
     assert editing.json["data"]["disponivel"]
