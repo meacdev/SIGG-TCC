@@ -1540,7 +1540,7 @@
                   },
                   "codigo": {
                     "type": "string",
-                    "pattern": "^[0-9]{10}$"
+                    "pattern": "^[0-9]{6}$"
                   }
                 },
                 "additionalProperties": false,
@@ -4625,16 +4625,11 @@
                 "properties": {
                   "confirmacao": {
                     "type": "string"
-                  },
-                  "motivo": {
-                    "type": "string",
-                    "maxLength": 2000
                   }
                 },
                 "additionalProperties": false,
                 "required": [
-                  "confirmacao",
-                  "motivo"
+                  "confirmacao"
                 ]
               }
             }
@@ -4670,7 +4665,7 @@
             }
           }
         ],
-        "description": "Preserva histórico; confirmação nome/turma, motivo e ETag obrigatórios. Notificação persistente por e-mail."
+        "description": "Preserva histórico; confirmação nome/turma e ETag obrigatórios. Notificação persistente por e-mail."
       }
     },
     "/api/v1/matriculas/{enrollment_id}": {
@@ -8757,12 +8752,16 @@
                                 "type": "string"
                               },
                               "orientador": {
-                                "type": "integer",
-                                "format": "int64",
-                                "minimum": 1
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
                               },
                               "nome_orientador": {
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "estudante": {
                                 "type": "string"
@@ -8780,6 +8779,20 @@
                               },
                               "manuscrito": {
                                 "type": "boolean"
+                              },
+                              "banca": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Banca não cancelada já vinculada ao trabalho."
+                              },
+                              "pendencias": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Requisitos que ainda impedem o agendamento."
                               }
                             }
                           }
@@ -18008,6 +18021,13 @@
               "string",
               "null"
             ]
+          },
+          "versao_manuscrito": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Última versão do manuscrito enviada na etapa atual."
           },
           "estudante": {
             "type": "string"
