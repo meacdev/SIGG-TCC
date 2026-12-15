@@ -393,7 +393,6 @@ export function StudentDocuments({
   return (
     <section className="defense-portal">
       <div className="page-intro">
-        <span className="eyebrow">DOCUMENTOS ACADÊMICOS</span>
         <h2>Atas e correções</h2>
         <p>
           Envie as correções solicitadas pela banca, acompanhe a liberação da ata assinada e faça a
@@ -485,7 +484,6 @@ export function VerifyDocument() {
   return (
     <section className="login-section">
       <div className="page-intro">
-        <span className="eyebrow">CONSULTA PÚBLICA</span>
         <h2>Verificar documento</h2>
         <p>Confira o código impresso na ata ou declaração.</p>
       </div>

@@ -267,7 +267,6 @@ export function Monitoring({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">ACOMPANHAMENTO ACADÊMICO</span>
         <h1>Monitorar Prazos</h1>
         <p>
           Consulte a atividade da turma e envie cobranças aos estudantes com mais de 30 dias de

@@ -299,7 +299,6 @@ export function CorrectionReview({ onSessionEnded }: SessionProps) {
   return (
     <section className="defense-portal corrections-page">
       <div className="page-intro">
-        <span className="eyebrow">ACOMPANHAMENTO PÓS-DEFESA</span>
         <h2>{selected ? 'Validar correções' : 'Correções dos orientandos'}</h2>
         <p>
           {selected

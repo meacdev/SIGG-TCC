@@ -176,12 +176,6 @@ svg {
   color: #fff;
   box-shadow: inset 3px 0 0 #c9dfa9;
 }
-.side-note {
-  margin: 26px 8px 0;
-  font-size: 12px;
-  line-height: 1.75;
-  color: #c2d1c8;
-}
 .side-foot {
   flex-shrink: 0;
   margin-top: auto;
@@ -330,12 +324,6 @@ main {
 }
 .page-intro {
   margin-bottom: 28px;
-}
-.tiny-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #548456;
 }
 .page-intro h1,
 .page-intro h2,
@@ -596,19 +584,6 @@ legend {
 .submit-row > .primary {
   flex: 1;
 }
-.form-footnote {
-  display: flex;
-  justify-content: center;
-  gap: 7px;
-  font-size: 9px;
-  color: #63705f;
-  margin-top: 13px;
-  text-align: center;
-  line-height: 1.65;
-}
-.form-footnote svg {
-  flex-shrink: 0;
-}
 .login-prompt {
   text-align: center;
   border-top: 1px solid #e3e8df;
@@ -624,9 +599,6 @@ legend {
 }
 .page-footer {
   padding: 18px clamp(16px, 3.5vw, 48px);
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
   font-size: 9px;
   color: #63705f;
   letter-spacing: 0.15px;
@@ -749,10 +721,6 @@ legend {
 .receipt {
   text-align: center;
   padding-top: 60px;
-}
-.receipt > .eyebrow {
-  justify-content: center;
-  margin-top: 24px;
 }
 .receipt > p {
   font-size: 13px;
@@ -1044,9 +1012,6 @@ legend {
   }
   .page-intro p {
     font-size: 12px;
-  }
-  .page-footer > span:last-child {
-    display: none;
   }
   .dialog-actions {
     flex-direction: column;

@@ -122,7 +122,6 @@ export function RecoveryForm({
   return (
     <section className="login-section recovery-section">
       <div className="page-intro">
-        <span className="eyebrow">VAMOS RECUPERAR SEU ACESSO</span>
         <h1 ref={heading} tabIndex={-1}>
           {step === 'email'
             ? 'Esqueceu sua senha?'
@@ -130,13 +129,13 @@ export function RecoveryForm({
               ? 'Confira seu e-mail'
               : 'Crie uma nova senha'}
         </h1>
-        <p>
-          {step === 'email'
-            ? 'Informe o e-mail cadastrado para receber um código de recuperação.'
-            : step === 'codigo'
-              ? `Se houver uma conta ativa para ${email}, enviaremos o código. Confira também o spam.`
-              : 'Escolha uma senha segura para voltar ao SIGG-TCC.'}
-        </p>
+        {step !== 'senha' && (
+          <p>
+            {step === 'email'
+              ? 'Informe o e-mail cadastrado para receber um código de recuperação.'
+              : `Se houver uma conta ativa para ${email}, enviaremos o código. Confira também o spam.`}
+          </p>
+        )}
       </div>
       <ol className="recovery-progress" aria-label="Etapas da recuperação">
         {['E-mail', 'Código', 'Nova senha'].map((label, i) => (

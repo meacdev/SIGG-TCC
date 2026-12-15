@@ -110,7 +110,6 @@ export function Reports({ onSessionEnded }: SessionProps) {
   return (
     <section>
       <div className="page-intro">
-        <span className="eyebrow">GESTÃO DA DISCIPLINA</span>
         <h1>Relatórios</h1>
         <p>Consulte os dados das suas turmas e exporte em PDF ou CSV (Excel).</p>
       </div>
