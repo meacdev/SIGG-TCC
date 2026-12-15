@@ -11,6 +11,7 @@ from openapi_defenses import extend as extend_defenses
 from openapi_documents import extend as extend_documents
 from openapi_meetings import extend as extend_meetings
 from openapi_monitoring import extend as extend_monitoring
+from openapi_rf05_rf15_rf18 import extend as extend_rf05_rf15_rf18
 from openapi_works import extend as extend_works
 
 
@@ -471,6 +472,7 @@ extend_dashboard(paths, schemas, operation, obj, string, identifier)
 extend_defense_management(paths, schemas, operation, obj, string, identifier)
 extend_meetings(paths, schemas, operation, obj, string, identifier)
 extend_monitoring(paths, schemas, operation, obj, string, identifier)
+extend_rf05_rf15_rf18(paths, schemas, operation, obj, string, identifier)
 
 document = {
     "openapi": "3.1.0",

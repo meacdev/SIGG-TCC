@@ -74,8 +74,10 @@ def create_app(test_config=None):
         defenses,
         documents,
         enrollments,
+        final_deposits,
         meetings,
         monitoring,
+        reports,
         users,
         works,
     )
@@ -94,6 +96,8 @@ def create_app(test_config=None):
         defenses.bp,
         documents.bp,
         corrections.bp,
+        final_deposits.bp,
+        reports.bp,
         dashboard.bp,
     ):
         app.register_blueprint(blueprint)

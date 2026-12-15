@@ -29,7 +29,7 @@ As branches UC09/10/11 existentes foram preservadas. Não foi presumida aprovaç
 - RF01/UC03: gestão de turmas e autorização por curso/responsável existentes na API.
 - RF02/UC04: matrícula por professor ou código; curso compatível, chave vigente e histórico de remoção.
 - RF03/UC06: trabalho próprio, modalidade e herança de nível da matrícula. Palavras-chave opcionais foram incluídas conforme a descrição.
-- RF04: pré-requisito da seleção de orientação no UC06 e do registro no UC05. Seleção, notificação e resposta de aceite/recusa foram incluídas. Troca/remoção de orientação continua dependente do **RF05**, com autorização e justificativa, e não foi implementada silenciosamente pelo formulário do estudante.
+- RF04: pré-requisito da seleção de orientação no UC06 e do registro no UC05. Seleção, notificação e resposta de aceite/recusa foram incluídas. Troca/remoção de orientação é feita pela gestão da turma no **RF05**, com justificativa, e não pelo formulário do estudante. Ver `RF05-RF15-RF18.md`.
 - RF06: docentes ativos e seus perfis reais vêm do cadastro existente; a seleção não concede papéis globais.
 - RF07/UC05: atas imutáveis, notificação às partes, histórico autorizado, contagem e alerta após mais de 30 dias.
 

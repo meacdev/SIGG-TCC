@@ -111,6 +111,7 @@ svg {
   font-size: 21px;
   font-weight: 650;
   letter-spacing: -0.8px;
+  flex-shrink: 0;
   padding: 0 6px;
   position: relative;
   z-index: 1;
@@ -137,6 +138,13 @@ svg {
 .side-body {
   position: relative;
   z-index: 1;
+  /* Em telas baixas, o menu rola sem esconder links nem o rodapé. */
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 0 6px 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #56705c transparent;
 }
 .side-label {
   font-size: 9px;
@@ -175,6 +183,7 @@ svg {
   color: #c2d1c8;
 }
 .side-foot {
+  flex-shrink: 0;
   margin-top: auto;
   border-top: 1px solid #40614e;
   padding: 18px 6px 0;
@@ -938,6 +947,7 @@ legend {
     left: 0;
     right: 0;
     background: var(--dark);
+    margin: 0;
     padding: 0 16px 18px;
     box-shadow: 0 16px 30px #10251c40;
   }
